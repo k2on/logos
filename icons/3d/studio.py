@@ -210,5 +210,8 @@ def render(scene, icon_frame=1):
         bpy.ops.render.render(animation=True)
     else:
         scene.frame_set(icon_frame)
+        if os.environ.get("DRAFT"):  # quick looks at shape: small and noisy
+            scene.render.resolution_x = scene.render.resolution_y = 512
+            scene.cycles.samples = 16
         scene.render.filepath = a[0]
         bpy.ops.render.render(write_still=True)

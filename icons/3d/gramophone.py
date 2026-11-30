@@ -158,7 +158,9 @@ BASE = picture(-0.8, -0.6, 1.0)
 # Leaning right: the bell sits up and to the right of the cabinet, so the
 # icon can be a diagonal, the flower bleeding off the top right and the
 # cabinet off the bottom left.
-P = [BASE, picture(-1.15, -0.5, 2.1), picture(-0.3, -0.05, 3.0), picture(0.7, 0.55, 3.95)]
+# HORN_DROP lowers the bell (for trying positions); 0 is the chosen pose.
+DROP = float(os.environ.get("HORN_DROP", 0))
+P = [BASE, picture(-1.15, -0.5, 2.1 - DROP * 0.4), picture(-0.3, -0.05, 3.0 - DROP * 0.8), picture(0.7, 0.55, 3.95 - DROP)]
 spine = [bez(*P, i / 59) for i in range(60)]
 
 
@@ -191,7 +193,9 @@ studio.studio(scene, azimuth=45)
 # FRAMING=bleed frames tight for the diagonal, edge-to-edge icon; the
 # default shows the whole object (for fitting, and the animation).
 if os.environ.get("FRAMING") == "bleed":
-    studio.camera(scene, target=picture(0.0, 0.0, 1.95), distance=16, tilt=30, ortho=3.6, azimuth=45)
+    # TABLE_UP raises the cabinet in the picture (for trying positions).
+    up = float(os.environ.get("TABLE_UP", 0))
+    studio.camera(scene, target=picture(0.0, 0.0, 1.95 - up), distance=16, tilt=30, ortho=3.6, azimuth=45)
 else:
     studio.camera(scene, target=(0.4, 0.2, 2.4), distance=16, tilt=30, ortho=7.8, azimuth=45)
 studio.render(scene, icon_frame=40)

@@ -23,7 +23,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "tools"))
-from preview import fit  # noqa: E402  (3D renders, fitted to the canvas)
+from preview import bleed, fit  # noqa: E402  (3D renders: fitted to the canvas, or edge to edge)
 
 
 def svg(body):
@@ -260,9 +260,11 @@ ICONS = {
                 "#A6EBB8"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "harken": dict(  # announcements: a gramophone with a flower horn (3D: icons/3d/gramophone.py)
-        bg="#E09A1E",
-        groups=[G(L("render:gramophone.png", None, glass=False), translucency=0.0)],
+    "harken": dict(  # announcements: a gramophone with a flower horn (3D: icons/3d/gramophone.py,
+        # FRAMING=bleed): the cabinet centred edge to edge, the flower filling the
+        # top right, on night blue
+        bg=NIGHT,
+        groups=[G(L("bleed:gramophone-bleed.png", None, glass=False), translucency=0.0)],
     ),
     "headscale": dict(  # VPN: a padlock in front of a globe
         bg="#1E5BD8", scale=1.0,
@@ -417,9 +419,13 @@ def bundle(name, bg, groups, scale=1.0):
     for gi, g in enumerate(groups):
         layers = []
         for li, l in enumerate(g["layers"]):
-            if l["body"].startswith("render:"):  # a 3D render from icons/3d/renders
+            if l["body"].startswith(("render:", "bleed:")):  # a 3D render from icons/3d/renders
                 file = f"g{gi}l{li}.png"
-                fit(HERE / "3d/renders" / l["body"].removeprefix("render:"), fill=0.86).save(root / "Assets" / file)
+                kind, name = l["body"].split(":", 1)
+                path = HERE / "3d/renders" / name
+                # render: fitted inside the icon; bleed: framed by the scene as
+                # the whole icon (FRAMING=bleed), cropped by the icon's edge.
+                (bleed(path) if kind == "bleed" else fit(path, fill=0.86)).save(root / "Assets" / file)
             else:
                 file = f"g{gi}l{li}.svg"
                 (root / "Assets" / file).write_text(svg(l["body"]))

@@ -7,7 +7,9 @@ dark, on home-screen-like backgrounds. Renders with glassicon.
 
 An INPUT is either an .icon bundle, or a bare render (PNG with a
 transparent background, e.g. from icons/3d): that is fitted onto the icon
-canvas over an automatic gradient of --bg, as icons/make.py does."""
+canvas over an automatic gradient of --bg, as icons/make.py does, or with
+--bleed used edge to edge as rendered (a scene framed as the whole icon,
+e.g. FRAMING=bleed)."""
 
 import argparse
 import math
@@ -62,10 +64,16 @@ def fit(render, fill=0.8, lift=0.02, shift=(0.0, 0.0)):
     return canvas
 
 
+def bleed(render):
+    """A render framed as the whole icon (edge to edge, cropped by the icon's
+    shape): used as it is, only resized to the canvas."""
+    return Image.open(render).convert("RGBA").resize((1024, 1024), Image.LANCZOS)
+
+
 def bundle_for(render, bg, fill, shift, tmp, tag=""):
     root = tmp / (pathlib.Path(render).stem + tag + ".icon")
     (root / "Assets").mkdir(parents=True)
-    fit(render, fill, shift=shift).save(root / "Assets/art.png")
+    (bleed(render) if fill is None else fit(render, fill, shift=shift)).save(root / "Assets/art.png")
     h = bg.lstrip("#")
     colour = "srgb:" + ",".join(f"{int(h[i:i + 2], 16) / 255:.5f}" for i in (0, 2, 4)) + ",1.00000"
     (root / "icon.json").write_text(json.dumps({
@@ -121,6 +129,8 @@ def main():
                     help="how much of the canvas a bare render fills (over 1: oversized, cropped); several to compare")
     ap.add_argument("--shift", type=float, nargs=2, default=(0.0, 0.0), metavar=("X", "Y"),
                     help="move a bare render by this fraction of the canvas")
+    ap.add_argument("--bleed", action="store_true",
+                    help="a bare render already framed as the whole icon: use it edge to edge, uncropped and unscaled")
     a = ap.parse_args()
     if not GLASSICON.exists():
         sys.exit(f"build glassicon first: cd {ROOT / 'glassicon'} && cargo build --release")
@@ -128,8 +138,12 @@ def main():
     rows = []
     for item in a.inputs:
         p = pathlib.Path(item)
-        variants = [(p, "")] if p.suffix == ".icon" else [
-            (bundle_for(p, a.bg, f, a.shift, tmp, f"@{f:g}"), f" fill {f:g}") for f in a.fill]
+        if p.suffix == ".icon":
+            variants = [(p, "")]
+        elif a.bleed:
+            variants = [(bundle_for(p, a.bg, None, a.shift, tmp, "@bleed"), " bleed")]
+        else:
+            variants = [(bundle_for(p, a.bg, f, a.shift, tmp, f"@{f:g}"), f" fill {f:g}") for f in a.fill]
         for bundle, label in variants:
             for appearance in ("light", "dark"):
                 icon = render(bundle, appearance, tmp / f"{pathlib.Path(bundle).stem}-{appearance}.png")

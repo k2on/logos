@@ -13,10 +13,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import studio  # noqa: E402
 
 scene = studio.reset()
-walnut = studio.wood("walnut", "#7E4622", "#55290F", scale=3.0)
+walnut = studio.wood("walnut", "#7E4622", "#55290F", scale=3.0, coat=0.2, roughness=0.5)
 brass = studio.material("brass", "#E8B64E", metallic=1.0, roughness=0.2)
-brass_in = studio.material("brass-inside", "#D08E2C", metallic=1.0, roughness=0.24)
-vinyl = studio.material("vinyl", "#141416", roughness=0.18, coat=0.4)
+brass_in = studio.material("brass-inside", "#E7A93C", metallic=1.0, roughness=0.32)
+vinyl = studio.material("vinyl", "#060607", roughness=0.55, coat=0.1)
 label = studio.material("label", "#E0453A", roughness=0.5)
 felt = studio.material("felt", "#3A1F17", roughness=0.9)
 # Where the horn and tone arm meet the cabinet: the left of the picture,
@@ -104,7 +104,7 @@ record.parent = platter
 for r in (0.45, 0.55, 0.65, 0.75, 0.85):  # grooves catch the light as rings
     bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.004, location=(0, 0, 0.058))
     g = bpy.context.active_object
-    studio.assign(g, studio.material("groove", "#2A2A2E", roughness=0.1))
+    studio.assign(g, studio.material("groove", "#1C1C20", roughness=0.25))
     g.parent = platter
 bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.3, depth=0.03, location=(0, 0, 0.05))
 lab = bpy.context.active_object
@@ -155,13 +155,16 @@ def picture(x, toward, z):
 
 
 BASE = picture(-0.8, -0.6, 1.0)
-P = [BASE, picture(-1.2, -0.55, 2.1), picture(-0.75, -0.25, 2.95), picture(-0.05, 0.75, 3.45)]
+# Leaning right: the bell sits up and to the right of the cabinet, so the
+# icon can be a diagonal, the flower bleeding off the top right and the
+# cabinet off the bottom left.
+P = [BASE, picture(-1.15, -0.5, 2.1), picture(-0.3, -0.05, 3.0), picture(0.7, 0.55, 3.95)]
 spine = [bez(*P, i / 59) for i in range(60)]
 
 
 def horn_radii(open_amount):
     """Bell radius along the horn: wide open (1) or a closed bud (0)."""
-    end = 0.55 + 0.95 * open_amount
+    end = 0.6 + 1.32 * open_amount
     return [0.075 + end * (i / 59) ** (3.6 - 0.8 * open_amount) for i in range(60)]
 
 
@@ -185,5 +188,10 @@ for frame, value in [(1, 1.0), (8, 1.0), (30, 0.0), (52, 0.0), (72, 1.0)]:
 
 studio.shadow_catcher(scene)
 studio.studio(scene, azimuth=45)
-studio.camera(scene, target=(0.05, 0.1, 2.25), distance=16, tilt=30, ortho=6.4, azimuth=45)
+# FRAMING=bleed frames tight for the diagonal, edge-to-edge icon; the
+# default shows the whole object (for fitting, and the animation).
+if os.environ.get("FRAMING") == "bleed":
+    studio.camera(scene, target=picture(0.0, 0.0, 1.95), distance=16, tilt=30, ortho=3.6, azimuth=45)
+else:
+    studio.camera(scene, target=(0.4, 0.2, 2.4), distance=16, tilt=30, ortho=7.8, azimuth=45)
 studio.render(scene, icon_frame=40)

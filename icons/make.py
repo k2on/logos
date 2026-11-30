@@ -8,7 +8,9 @@ after changing a design; render with `glassicon <name>.icon`.
 Icon Composer draws an SVG's fills only (strokes are ignored), so every
 line here is a filled outline: `line()` turns a centreline into one.
 
-An icon is a background and glass groups, front first; each group holds
+Some are 3D: modelled and rendered in Blender (icons/3d/<name>.py, see
+studio.py there), the render a flat layer here. An icon is a background
+and glass groups, front first; each group holds
 layers (one SVG each) with a fill. In dark mode Icon Composer gives white
 glass the background colour, so flat details drawn on white glass in the
 background colour say `dark="#FFFFFF"` to turn white there."""
@@ -17,8 +19,11 @@ import json
 import math
 import pathlib
 import shutil
+import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "tools"))
+from preview import fit  # noqa: E402  (3D renders, fitted to the canvas)
 
 
 def svg(body):
@@ -255,20 +260,9 @@ ICONS = {
                 "#A6EBB8"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "harken": dict(  # announcements through the speakers: a smart speaker, illustrated
-        bg="#E09A1E", scale=1.0,
-        groups=[
-            G(L(defs(grad("body", "#4A505A", "#1C1F24"), rgrad("glow", "#9DF3FF", "#6C7CFF", "#6C7CFF00", r=0.5))
-                + '<rect x="330" y="236" width="364" height="610" rx="182" fill="url(#body)"/>', None),
-              L(paint(dots_in(lambda x, y: ((x - 512) / 158) ** 2 + (max(0, abs(y - 541) - 123) / 158) ** 2 < 1,
-                              360, 300, 664, 800, 30, 8), "#5A616C")
-                + '<ellipse cx="512" cy="292" rx="132" ry="30" fill="url(#glow)"/>'
-                + defs(rgrad("glow", "#BDF8FF", "#7F8CFF", "#7F8CFF00", r=0.5)), None, glass=False),
-              shadow_opacity=0.6, translucency=0.1),
-            G(L(line(arc(512, 560, 250, -34, 34, 40), 52) + line(arc(512, 560, 340, -28, 28, 48), 52)
-                + line(arc(512, 560, 250, 146, 214, 40), 52) + line(arc(512, 560, 340, 152, 208, 48), 52), "#FFE8B8"),
-              shadow="layer-color", translucency=0.5),
-        ],
+    "harken": dict(  # announcements: a gramophone with a flower horn (3D: icons/3d/gramophone.py)
+        bg="#E09A1E",
+        groups=[G(L("render:gramophone.png", None, glass=False), translucency=0.0)],
     ),
     "headscale": dict(  # VPN: a padlock in front of a globe
         bg="#1E5BD8", scale=1.0,
@@ -327,24 +321,9 @@ ICONS = {
               shadow="layer-color", translucency=0.5),
         ],
     ),
-    "money": dict(  # budget: coins, stacked and in front, illustrated
-        bg="#805AD5", scale=1.0,
-        groups=[
-            G(L(defs(rgrad("face", "#FFF1A8", "#FFD24A", "#E9A11E", cx=0.38, cy=0.32, r=0.75))
-                + '<circle cx="604" cy="372" r="236" fill="url(#face)"/>', None),
-              L(paint(ring(604, 372, 236, 204), "#E2A021")
-                + paint(at(604, 372, 0.58, DOLLAR), "#C98512"), None, glass=False),
-              shadow_opacity=0.55, translucency=0.1),
-            G(L(defs(grad("band", "#E7B22E", "#A8730C"), grad("top", "#FFE27A", "#F0B52C"))
-                + "".join(
-                    f'<rect x="168" y="{y}" width="460" height="56" fill="url(#band)"/>'
-                    f'<ellipse cx="398" cy="{y + 56}" rx="230" ry="66" fill="url(#band)"/>'
-                    f'<ellipse cx="398" cy="{y}" rx="230" ry="66" fill="url(#top)"/>'
-                    for y in (694, 628, 562, 496))
-                + paint("".join(rrect(186 + 30 * i, y + 12, 10, 48, 5)
-                                for y in (694, 628, 562, 496) for i in range(15)), "#C4880F"), None),
-              shadow="layer-color", translucency=0.15),
-        ],
+    "money": dict(  # budget: a leather wallet (3D: icons/3d/wallet.py)
+        bg="#805AD5",
+        groups=[G(L("render:wallet.png", None, glass=False), translucency=0.0)],
     ),
     "pass": dict(  # passwords: a keyhole in front of a shield
         bg="#175DDC", scale=1.06,
@@ -438,9 +417,13 @@ def bundle(name, bg, groups, scale=1.0):
     for gi, g in enumerate(groups):
         layers = []
         for li, l in enumerate(g["layers"]):
-            file = f"g{gi}l{li}.svg"
-            (root / "Assets" / file).write_text(svg(l["body"]))
-            entry = {"image-name": file, "name": file.removesuffix(".svg")}
+            if l["body"].startswith("render:"):  # a 3D render from icons/3d/renders
+                file = f"g{gi}l{li}.png"
+                fit(HERE / "3d/renders" / l["body"].removeprefix("render:"), fill=0.86).save(root / "Assets" / file)
+            else:
+                file = f"g{gi}l{li}.svg"
+                (root / "Assets" / file).write_text(svg(l["body"]))
+            entry = {"image-name": file, "name": file.rsplit(".", 1)[0]}
             solid = {"solid": p3(l["fill"])} if l["fill"] else None
             dark = l["dark"] or (bg if adapt and l["glass"] and l["fill"] == "#FFFFFF" else None)
             if not solid:

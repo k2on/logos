@@ -20,6 +20,43 @@
           "fill-specializations": [
             {
               "value": {
+                "solid": "srgb:0.09020,0.36471,0.86275,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      },
+      "position": {
+        "scale": 1.06,
+        "translation-in-points": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Group 2",
+      "layers": [
+        {
+          "image-name": "g1l0.svg",
+          "name": "g1l0",
+          "fill-specializations": [
+            {
+              "value": {
                 "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
               }
             },

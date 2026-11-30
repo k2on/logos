@@ -142,8 +142,10 @@ ICONS = {
         bg="#5E5CE6", scale=1.08,
         groups=[
             G(L(rrect(520, 360, 310, 500, 68)),
-              L(rrect(632, 396, 86, 22, 11), "#5E5CE6", glass=False, dark="#FFFFFF")),
-            G(L(rrect(196, 236, 440, 560, 70), "#BDBCFF"), shadow="layer-color", translucency=0.5),
+              L(rrect(632, 396, 86, 22, 11) + rrect(624, 816, 102, 14, 7), "#5E5CE6", glass=False, dark="#FFFFFF")),
+            G(L(rrect(196, 236, 440, 560, 70), "#BDBCFF"),
+              L(rrect(232, 272, 368, 488, 40), "#D3D2FF", glass=False, dark="#7F7DF0"),
+              shadow="layer-color", translucency=0.5),
         ],
     ),
     "git": dict(  # code: a branch
@@ -183,7 +185,7 @@ ICONS = {
         groups=[
             G(L('<path d="M512 212 Q530 212 546 226 L820 470 Q836 486 836 510 V760 Q836 812 784 812 H240 '
                 'Q188 812 188 760 V510 Q188 486 204 470 L478 226 Q494 212 512 212 Z"/>'),
-              L(rrect(446, 586, 132, 226, 40), "#18A0FB", glass=False, dark="#FFFFFF")),
+              L(rrect(446, 586, 132, 226, 40), "#18A0FB", glass=False, dark="#0B4F8A")),
             G(L(rrect(640, 250, 84, 180, 30), "#A8DCFF"), shadow="layer-color", translucency=0.5),
         ],
     ),
@@ -216,12 +218,12 @@ ICONS = {
             G(L(circle(512, 512, 320), "#F2CC5E"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "pass": dict(  # passwords: a shield with a keyhole
+    "pass": dict(  # passwords: a keyhole in front of a shield
         bg="#175DDC", scale=1.06,
         groups=[
-            G(L('<path fill-rule="evenodd" d="M512 190 L796 296 V512 C796 676 672 794 512 840 '
-                'C352 794 228 676 228 512 V296 Z M512 404 A74 74 0 0 0 470 540 L448 664 H576 L554 540 '
-                'A74 74 0 0 0 512 404 Z"/>')),
+            G(L('<path d="M512 404 A74 74 0 0 0 470 540 L448 664 H576 L554 540 A74 74 0 0 0 512 404 Z"/>',
+                "#175DDC", dark="#FFFFFF"), shadow_opacity=0.4, translucency=0.2),
+            G(L('<path d="M512 190 L796 296 V512 C796 676 672 794 512 840 C352 794 228 676 228 512 V296 Z"/>')),
         ],
     ),
     "photos": dict(  # photos: a picture in front of another
@@ -261,13 +263,13 @@ ICONS = {
             G(L(circle(512, 566, 318), "#9BE7EE"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "webdav": dict(  # contacts: a person's card
+    "webdav": dict(  # contacts: a person on a card
         bg="#F76B15", scale=1.06,
         groups=[
-            G(L(rrect(180, 276, 664, 472, 80)),
-              L(circle(366, 452, 74) + '<path d="M246 664 Q246 556 366 556 Q486 556 486 664 Z"/>'
+            G(L(circle(366, 452, 74) + '<path d="M246 664 Q246 556 366 556 Q486 556 486 664 Z"/>'
                 + seg(566, 440, 744, 440, 44) + seg(566, 526, 744, 526, 44) + seg(566, 612, 680, 612, 44),
-                "#F76B15", glass=False, dark="#FFFFFF")),
+                "#F76B15", dark="#FFFFFF"), shadow_opacity=0.35, translucency=0.2),
+            G(L(rrect(180, 276, 664, 472, 80))),
         ],
     ),
 }

@@ -50,6 +50,17 @@ from the top left, a rim line, and the icon's own edge light. Layers can
 take fills, opacities and blend modes, and appearance specializations
 (light/dark/tinted) are resolved first.
 
+### Grading the icons
+
+Strictly, against Apple's own icons: the reference workflow also renders
+the icons of Apple's apps on the macOS runner (`apple-benchmark`, kept a
+day). `tools/grid.py` shuffles them with ours, unlabeled. Each icon is
+graded 1–10 on: standing out in that grid, glyph geometry (weight, size,
+optical centring), the glass material, colour, composition and depth,
+craft, dark mode, legibility at 64px, and glassicon's render against
+ictool's. An icon's grade is its lowest criterion; 10 means it can't be
+picked out among Apple's.
+
 ### Calibration
 
 Every amount the renderer picks itself lives in `src/params.rs`. These are

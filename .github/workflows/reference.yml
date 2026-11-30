@@ -10,7 +10,13 @@ on:
 
 jobs:
   ictool:
-    runs-on: macos-26
+    # Whichever macOS image has an Xcode with Icon Composer: try both.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Find ictool (newest Xcode)
@@ -32,16 +38,18 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: reference
+          name: reference-${{ matrix.os }}
           path: out/reference
 
   glassicon:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test
+      - name: Test and build
         working-directory: glassicon
-        run: cargo test --release
+        run: |
+          cargo test --release
+          cargo build --release
       - name: Build the WebAssembly module (the same renderer)
         working-directory: glassicon
         run: |
@@ -65,6 +73,7 @@ jobs:
 
   compare:
     needs: [ictool, glassicon]
+    if: ${{ !cancelled() && needs.glassicon.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +83,10 @@ jobs:
       - name: Compare
         run: |
           pip install --quiet pillow
-          python3 tools/compare.py out/reference out/glassicon/out/glassicon out/compare >> "$GITHUB_STEP_SUMMARY"
+          ref=$(ls -d out/reference-* | head -1)
+          if [ -z "$ref" ]; then echo "::error::no ictool renders from any macOS image"; exit 1; fi
+          echo "Reference: $ref" >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/compare.py "$ref" out/glassicon/out/glassicon out/compare >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: compare

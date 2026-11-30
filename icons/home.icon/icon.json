@@ -25,7 +25,7 @@
       },
       "translucency": {
         "enabled": true,
-        "value": 0.15
+        "value": 0.25
       }
     },
     {
@@ -38,20 +38,7 @@
         },
         {
           "image-name": "g1l0.svg",
-          "name": "g1l0",
-          "fill-specializations": [
-            {
-              "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.09412,0.62745,0.98431,1.00000"
-              }
-            }
-          ]
+          "name": "g1l0"
         }
       ],
       "shadow": {

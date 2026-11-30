@@ -206,7 +206,7 @@ ICONS = {
               L(paint(rrect(318, 548, 58, 240, 29) + rrect(648, 548, 58, 240, 29), "#3A3F47"), None, glass=False)),
             G(L(defs(grad("band", "#FFE7C6", "#FFC27A"))
                 + paint(line(arc(512, 560, 290, 180, 360), 100), "url(#band)")
-                + paint(line(arc(512, 560, 290, 214, 326, 40), 54), "#3A3F47"), None),
+                + paint(line(arc(512, 560, 290, 216, 324, 40), 52), "#F7C98F"), None),
               shadow="layer-color", translucency=0.3),
         ],
     ),
@@ -222,20 +222,18 @@ ICONS = {
     "dash": dict(  # monitoring: an analytics panel, illustrated
         bg=NIGHT, scale=1.0,
         groups=[
-            G(L(line(smooth([(236, 640), (330, 596), (420, 630), (510, 520), (600, 560), (690, 432), (780, 388)]), 30)
-                + circle(780, 388, 30)), shadow_opacity=0.5, translucency=0.1),
-            G(L(defs(grad("panel", "#33405F", "#1E2740")) + '<rect x="176" y="232" width="672" height="560" rx="76" fill="url(#panel)"/>', None),
+            G(L(line(smooth([(222, 650), (318, 590), (414, 636), (510, 506), (606, 556), (702, 408), (796, 352)]), 40)
+                + circle(796, 352, 40)), shadow_opacity=0.5, translucency=0.1),
+            G(L(defs(grad("panel", "#33405F", "#1E2740")) + '<rect x="150" y="200" width="724" height="624" rx="84" fill="url(#panel)"/>', None),
               L(defs('<linearGradient id="area" x1="0" y1="0" x2="0" y2="1">'
-                     '<stop offset="0" stop-color="#2FD39A" stop-opacity="0.75"/>'
+                     '<stop offset="0" stop-color="#2FD39A" stop-opacity="0.85"/>'
                      '<stop offset="1" stop-color="#2FD39A" stop-opacity="0"/></linearGradient>',
                      rgrad("halo", "#5BFFC0", "#2FD39A00", r=0.5))
-                + paint(rrect(236, 470, 552, 4, 2) + rrect(236, 560, 552, 4, 2) + rrect(236, 650, 552, 4, 2), "#3E4B6C")
+                + paint(rrect(222, 420, 574, 6, 3) + rrect(222, 540, 574, 6, 3) + rrect(222, 660, 574, 6, 3), "#3E4B6C")
                 + '<path fill="url(#area)" d="M' + " L".join(f"{x:.1f} {y:.1f}" for x, y in smooth(
-                    [(236, 640), (330, 596), (420, 630), (510, 520), (600, 560), (690, 432), (780, 388)]))
-                + ' L780 732 L236 732 Z"/>'
-                + '<circle cx="780" cy="388" r="78" fill="url(#halo)"/>'
-                + paint(rrect(236, 290, 150, 44, 22), "#2FD39A") + paint(rrect(404, 290, 96, 44, 22), "#56627F"),
-                None, glass=False),
+                    [(222, 650), (318, 590), (414, 636), (510, 506), (606, 556), (702, 408), (796, 352)]))
+                + ' L796 764 L222 764 Z"/>'
+                + '<circle cx="796" cy="352" r="104" fill="url(#halo)"/>', None, glass=False),
               shadow_opacity=0.6, translucency=0.1),
         ],
     ),
@@ -287,21 +285,19 @@ ICONS = {
             G(L(circle(456, 444, 270), "#7FB8FF"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "home": dict(  # smart home: a house with its lights on, illustrated
+    "home": dict(  # smart home: a glass house with its windows lit, illustrated
         bg="#18A0FB", scale=1.0,
         groups=[
-            G(L(defs(grad("roof", "#FF8A6B", "#E8553A"))
-                + '<path fill="url(#roof)" d="M484 214 Q512 190 540 214 L846 470 Q868 492 840 508 H184 Q156 492 178 470 Z"/>'
-                + '<rect x="664" y="236" width="76" height="160" rx="18" fill="url(#roof)"/>', None),
-              shadow_opacity=0.45, translucency=0.15),
-            G(L(rrect(230, 470, 564, 352, 40)),
-              L(defs(grad("win", "#FFF1A8", "#FFB347"), grad("door", "#C98A54", "#8E5428"))
-                + '<rect x="290" y="560" width="132" height="116" rx="18" fill="url(#win)"/>'
-                + '<rect x="602" y="560" width="132" height="116" rx="18" fill="url(#win)"/>'
-                + paint(rrect(353, 560, 6, 116, 3) + rrect(290, 615, 132, 6, 3)
-                        + rrect(665, 560, 6, 116, 3) + rrect(602, 615, 132, 6, 3), "#FFFFFF")
-                + '<rect x="452" y="626" width="120" height="196" rx="24" fill="url(#door)"/>'
-                + '<circle cx="548" cy="730" r="11" fill="#FFD34D"/>', None, glass=False)),
+            G(L(defs(grad("roof", "#E9F6FF", "#A9D8FF"))
+                + '<path fill="url(#roof)" d="M484 196 Q512 172 540 196 L860 470 Q884 494 852 512 H172 Q140 494 164 470 Z"/>', None),
+              shadow_opacity=0.45, translucency=0.25),
+            G(L(defs(grad("wall", "#FFFFFF", "#DCEFFF")) + '<rect x="226" y="440" width="572" height="394" rx="48" fill="url(#wall)"/>'
+                + '<rect x="652" y="226" width="80" height="170" rx="22" fill="url(#wall)"/>', None),
+              L(defs(rgrad("lit", "#FFF6C8", "#FFD45C", "#FFA62E", cx=0.5, cy=0.45, r=0.7),
+                     grad("door", "#8CCBFA", "#4FA6EC"))
+                + '<rect x="292" y="548" width="152" height="136" rx="30" fill="url(#lit)"/>'
+                + '<rect x="580" y="548" width="152" height="136" rx="30" fill="url(#lit)"/>'
+                + '<rect x="452" y="640" width="120" height="194" rx="34" fill="url(#door)"/>', None, glass=False)),
         ],
     ),
     "keys": dict(  # people's age keys: a key on a ring with a tag, illustrated

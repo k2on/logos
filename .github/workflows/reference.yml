@@ -35,6 +35,15 @@ jobs:
         with:
           name: reference
           path: out/reference
+      # Apple's own app icons, as macOS draws them: the benchmark our icons
+      # are graded against. Apple's artwork, so kept for a day only.
+      - name: Render Apple's app icons (benchmark)
+        run: swift tools/apple_icons.swift out/apple
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-benchmark
+          path: out/apple
+          retention-days: 1
 
   glassicon:
     runs-on: ubuntu-latest

@@ -15,26 +15,30 @@
       "name": "Group 1",
       "layers": [
         {
-          "image-name": "g0l1.svg",
-          "name": "g0l1",
-          "fill-specializations": [
-            {
-              "value": {
-                "solid": "srgb:0.09412,0.62745,0.98431,1.00000"
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.04314,0.30980,0.54118,1.00000"
-              }
-            }
-          ],
+          "image-name": "g0l0.svg",
+          "name": "g0l0"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
+      }
+    },
+    {
+      "name": "Group 2",
+      "layers": [
+        {
+          "image-name": "g1l1.svg",
+          "name": "g1l1",
           "glass": false
         },
         {
-          "image-name": "g0l0.svg",
-          "name": "g0l0",
+          "image-name": "g1l0.svg",
+          "name": "g1l0",
           "fill-specializations": [
             {
               "value": {
@@ -57,40 +61,6 @@
       "translucency": {
         "enabled": true,
         "value": 0.4
-      },
-      "position": {
-        "scale": 1.06,
-        "translation-in-points": [
-          0,
-          0
-        ]
-      }
-    },
-    {
-      "name": "Group 2",
-      "layers": [
-        {
-          "image-name": "g1l0.svg",
-          "name": "g1l0",
-          "fill": {
-            "solid": "srgb:0.65882,0.86275,1.00000,1.00000"
-          }
-        }
-      ],
-      "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.5
-      },
-      "translucency": {
-        "enabled": true,
-        "value": 0.5
-      },
-      "position": {
-        "scale": 1.06,
-        "translation-in-points": [
-          0,
-          0
-        ]
       }
     }
   ],

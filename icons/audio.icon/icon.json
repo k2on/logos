@@ -15,21 +15,13 @@
       "name": "Group 1",
       "layers": [
         {
+          "image-name": "g0l1.svg",
+          "name": "g0l1",
+          "glass": false
+        },
+        {
           "image-name": "g0l0.svg",
-          "name": "g0l0",
-          "fill-specializations": [
-            {
-              "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:1.00000,0.54118,0.00000,1.00000"
-              }
-            }
-          ]
+          "name": "g0l0"
         }
       ],
       "shadow": {
@@ -41,7 +33,7 @@
         "value": 0.4
       },
       "position": {
-        "scale": 1.06,
+        "scale": 1.04,
         "translation-in-points": [
           0,
           0
@@ -53,10 +45,7 @@
       "layers": [
         {
           "image-name": "g1l0.svg",
-          "name": "g1l0",
-          "fill": {
-            "solid": "srgb:1.00000,0.84314,0.65098,1.00000"
-          }
+          "name": "g1l0"
         }
       ],
       "shadow": {
@@ -65,10 +54,10 @@
       },
       "translucency": {
         "enabled": true,
-        "value": 0.5
+        "value": 0.3
       },
       "position": {
-        "scale": 1.06,
+        "scale": 1.04,
         "translation-in-points": [
           0,
           0

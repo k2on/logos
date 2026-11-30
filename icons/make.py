@@ -95,11 +95,95 @@ def star(cx, cy, r, pinch=0.16):
             f'C{cx - k} {cy - k} {cx - k} {cy - k} {cx} {cy - r} Z"/>')
 
 
+# --- illustration helpers -----------------------------------------------
+
+
+def grad(gid, *stops, x1=0, y1=0, x2=0, y2=1):
+    """A linear gradient (top to bottom by default) over the shape's box."""
+    n = len(stops) - 1
+    st = "".join(f'<stop offset="{i / n:.3f}" stop-color="{c}"/>' for i, c in enumerate(stops))
+    return f'<linearGradient id="{gid}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{st}</linearGradient>'
+
+
+def rgrad(gid, *stops, cx=0.5, cy=0.5, r=0.5):
+    n = len(stops) - 1
+    st = "".join(f'<stop offset="{i / n:.3f}" stop-color="{c}"/>' for i, c in enumerate(stops))
+    return f'<radialGradient id="{gid}" cx="{cx}" cy="{cy}" r="{r}">{st}</radialGradient>'
+
+
+def defs(*items):
+    return "<defs>" + "".join(items) + "</defs>"
+
+
+def paint(shapes, colour):
+    """Shapes (SVG elements without fill) all in one colour or gradient url."""
+    return f'<g fill="{colour}">{shapes}</g>'
+
+
+def ring(cx, cy, r_out, r_in):
+    return (f'<path fill-rule="evenodd" d="M{cx - r_out} {cy} A{r_out} {r_out} 0 1 0 {cx + r_out} {cy} '
+            f'A{r_out} {r_out} 0 1 0 {cx - r_out} {cy} Z M{cx - r_in} {cy} A{r_in} {r_in} 0 1 0 {cx + r_in} {cy} '
+            f'A{r_in} {r_in} 0 1 0 {cx - r_in} {cy} Z"/>')
+
+
+def ticks(cx, cy, r, count, major_every, major=(46, 14), minor=(20, 6)):
+    """Dial marks inside radius r: every `major_every`th long and thick."""
+    out = []
+    for i in range(count):
+        length, width = major if i % major_every == 0 else minor
+        a = 360 * i / count
+        out.append(f'<rect x="{-width / 2}" y="{-r}" width="{width}" height="{length}" rx="{width / 2}" '
+                   f'transform="translate({cx} {cy}) rotate({a:.2f})"/>')
+    return "".join(out)
+
+
+def dots_in(inside, x0, y0, x1, y1, step, r):
+    """A grid of dots, staggered, kept where inside(x, y) holds."""
+    out = []
+    row = 0
+    y = y0
+    while y <= y1:
+        x = x0 + (step / 2 if row % 2 else 0)
+        while x <= x1:
+            if inside(x, y):
+                out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>')
+            x += step
+        y += step * 0.866
+        row += 1
+    return "".join(out)
+
+
+def smooth(pts, n=16):
+    """A Catmull-Rom curve through pts."""
+    out = []
+    p = [pts[0]] + list(pts) + [pts[-1]]
+    for i in range(1, len(p) - 2):
+        for k in range(n):
+            t = k / n
+            out.append(tuple(
+                0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t ** 3)
+                for a, b, c, d in zip(p[i - 1], p[i], p[i + 1], p[i + 2])))
+    out.append(pts[-1])
+    return out
+
+
+def at(x, y, scale, body):
+    """`body` (drawn about 512,512) moved to x,y and scaled."""
+    return f'<g transform="translate({x} {y}) scale({scale}) translate(-512 -512)">{body}</g>'
+
+
+DOLLAR = (line(cubic((624, 404), (604, 330), (420, 326), (420, 428))
+               + cubic((420, 428), (420, 528), (624, 494), (624, 600))[1:]
+               + cubic((624, 600), (624, 708), (412, 704), (398, 624))[1:], 76)
+          + seg(512, 268, 512, 756, 62))
+
+
 # --- the icons ----------------------------------------------------------
 
 
 def L(body, fill="#FFFFFF", glass=True, dark=None):
-    """A layer: an SVG body, its fill, whether it is glass, its dark fill."""
+    """A layer: an SVG body, its fill (None: the artwork keeps its own
+    colours and gradients), whether it is glass, its dark fill."""
     return {"body": body, "fill": fill, "glass": glass, "dark": dark}
 
 
@@ -114,11 +198,16 @@ NIGHT = "#1B2338"
 
 # name: background (a colour for an automatic gradient, or a fill), groups front first, scale
 ICONS = {
-    "audio": dict(  # audiobooks: headphones
-        bg="#FF8A00", scale=1.06,
+    "audio": dict(  # audiobooks: headphones, illustrated
+        bg="#FF8A00", scale=1.04,
         groups=[
-            G(L(rrect(196, 520, 164, 300, 74) + rrect(664, 520, 164, 300, 74))),
-            G(L(line(arc(512, 560, 286, 180, 360), 96), "#FFD7A6"), shadow="layer-color", translucency=0.5),
+            G(L(defs(grad("cup", "#FFFFFF", "#F2E4D4"))
+                + '<g fill="url(#cup)">' + rrect(190, 516, 170, 304, 78) + rrect(664, 516, 170, 304, 78) + "</g>", None),
+              L(paint(rrect(318, 548, 58, 240, 29) + rrect(648, 548, 58, 240, 29), "#3A3F47"), None, glass=False)),
+            G(L(defs(grad("band", "#FFE7C6", "#FFC27A"))
+                + paint(line(arc(512, 560, 290, 180, 360), 100), "url(#band)")
+                + paint(line(arc(512, 560, 290, 214, 326, 40), 54), "#3A3F47"), None),
+              shadow="layer-color", translucency=0.3),
         ],
     ),
     "cloud": dict(  # files: a cloud, another behind it
@@ -130,12 +219,24 @@ ICONS = {
                 + rrect(560, 330, 330, 104, 52), "#9ACBFF"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "dash": dict(  # monitoring: a rising line over bars, on night blue
+    "dash": dict(  # monitoring: an analytics panel, illustrated
         bg=NIGHT, scale=1.0,
         groups=[
-            G(L(line([(236, 596), (404, 468), (546, 556), (740, 372)], 70) + circle(752, 362, 66))),
-            G(L(rrect(222, 600, 150, 230, 44) + rrect(437, 480, 150, 350, 44) + rrect(652, 400, 150, 430, 44),
-                "#2FD39A"), shadow="layer-color", translucency=0.3),
+            G(L(line(smooth([(236, 640), (330, 596), (420, 630), (510, 520), (600, 560), (690, 432), (780, 388)]), 30)
+                + circle(780, 388, 30)), shadow_opacity=0.5, translucency=0.1),
+            G(L(defs(grad("panel", "#33405F", "#1E2740")) + '<rect x="176" y="232" width="672" height="560" rx="76" fill="url(#panel)"/>', None),
+              L(defs('<linearGradient id="area" x1="0" y1="0" x2="0" y2="1">'
+                     '<stop offset="0" stop-color="#2FD39A" stop-opacity="0.75"/>'
+                     '<stop offset="1" stop-color="#2FD39A" stop-opacity="0"/></linearGradient>',
+                     rgrad("halo", "#5BFFC0", "#2FD39A00", r=0.5))
+                + paint(rrect(236, 470, 552, 4, 2) + rrect(236, 560, 552, 4, 2) + rrect(236, 650, 552, 4, 2), "#3E4B6C")
+                + '<path fill="url(#area)" d="M' + " L".join(f"{x:.1f} {y:.1f}" for x, y in smooth(
+                    [(236, 640), (330, 596), (420, 630), (510, 520), (600, 560), (690, 432), (780, 388)]))
+                + ' L780 732 L236 732 Z"/>'
+                + '<circle cx="780" cy="388" r="78" fill="url(#halo)"/>'
+                + paint(rrect(236, 290, 150, 44, 22), "#2FD39A") + paint(rrect(404, 290, 96, 44, 22), "#56627F"),
+                None, glass=False),
+              shadow_opacity=0.6, translucency=0.1),
         ],
     ),
     "devices": dict(  # device management: a tablet behind a phone
@@ -156,12 +257,18 @@ ICONS = {
                 "#A6EBB8"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "harken": dict(  # announcements through the speakers: a speaker and its sound
-        bg="#E09A1E", scale=1.08,
+    "harken": dict(  # announcements through the speakers: a smart speaker, illustrated
+        bg="#E09A1E", scale=1.0,
         groups=[
-            G(L('<path d="M206 432 Q206 404 234 404 H348 L522 262 Q546 244 546 274 V750 Q546 780 522 762 '
-                'L348 620 H234 Q206 620 206 592 Z"/>')),
-            G(L(line(arc(560, 512, 140, -38, 38, 40), 62) + line(arc(560, 512, 250, -40, 40, 48), 62), "#FFE2A8"),
+            G(L(defs(grad("body", "#4A505A", "#1C1F24"), rgrad("glow", "#9DF3FF", "#6C7CFF", "#6C7CFF00", r=0.5))
+                + '<rect x="330" y="236" width="364" height="610" rx="182" fill="url(#body)"/>', None),
+              L(paint(dots_in(lambda x, y: ((x - 512) / 158) ** 2 + (max(0, abs(y - 541) - 123) / 158) ** 2 < 1,
+                              360, 300, 664, 800, 30, 8), "#5A616C")
+                + '<ellipse cx="512" cy="292" rx="132" ry="30" fill="url(#glow)"/>'
+                + defs(rgrad("glow", "#BDF8FF", "#7F8CFF", "#7F8CFF00", r=0.5)), None, glass=False),
+              shadow_opacity=0.6, translucency=0.1),
+            G(L(line(arc(512, 560, 250, -34, 34, 40), 52) + line(arc(512, 560, 340, -28, 28, 48), 52)
+                + line(arc(512, 560, 250, 146, 214, 40), 52) + line(arc(512, 560, 340, 152, 208, 48), 52), "#FFE8B8"),
               shadow="layer-color", translucency=0.5),
         ],
     ),
@@ -180,22 +287,38 @@ ICONS = {
             G(L(circle(456, 444, 270), "#7FB8FF"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "home": dict(  # smart home: a house
-        bg="#18A0FB", scale=1.06,
+    "home": dict(  # smart home: a house with its lights on, illustrated
+        bg="#18A0FB", scale=1.0,
         groups=[
-            G(L('<path d="M512 212 Q530 212 546 226 L820 470 Q836 486 836 510 V760 Q836 812 784 812 H240 '
-                'Q188 812 188 760 V510 Q188 486 204 470 L478 226 Q494 212 512 212 Z"/>'),
-              L(rrect(446, 586, 132, 226, 40), "#18A0FB", glass=False, dark="#0B4F8A")),
-            G(L(rrect(640, 250, 84, 180, 30), "#A8DCFF"), shadow="layer-color", translucency=0.5),
+            G(L(defs(grad("roof", "#FF8A6B", "#E8553A"))
+                + '<path fill="url(#roof)" d="M484 214 Q512 190 540 214 L846 470 Q868 492 840 508 H184 Q156 492 178 470 Z"/>'
+                + '<rect x="664" y="236" width="76" height="160" rx="18" fill="url(#roof)"/>', None),
+              shadow_opacity=0.45, translucency=0.15),
+            G(L(rrect(230, 470, 564, 352, 40)),
+              L(defs(grad("win", "#FFF1A8", "#FFB347"), grad("door", "#C98A54", "#8E5428"))
+                + '<rect x="290" y="560" width="132" height="116" rx="18" fill="url(#win)"/>'
+                + '<rect x="602" y="560" width="132" height="116" rx="18" fill="url(#win)"/>'
+                + paint(rrect(353, 560, 6, 116, 3) + rrect(290, 615, 132, 6, 3)
+                        + rrect(665, 560, 6, 116, 3) + rrect(602, 615, 132, 6, 3), "#FFFFFF")
+                + '<rect x="452" y="626" width="120" height="196" rx="24" fill="url(#door)"/>'
+                + '<circle cx="548" cy="730" r="11" fill="#FFD34D"/>', None, glass=False)),
         ],
     ),
-    "keys": dict(  # people's age keys: a gold key on night blue
+    "keys": dict(  # people's age keys: a key on a ring with a tag, illustrated
         bg=NIGHT, scale=1.0,
         groups=[
-            G(L('<path fill-rule="evenodd" d="M380 196 A190 190 0 1 1 380 576 A190 190 0 1 1 380 196 Z '
-                'M380 318 A68 68 0 1 0 380 454 A68 68 0 1 0 380 318 Z"/>'
-                + seg(500, 520, 800, 820, 100) + seg(712, 732, 800, 644, 86) + seg(612, 632, 686, 558, 86),
-                "#FFC23D"), shadow="layer-color", shadow_opacity=0.6, translucency=0.2),
+            G(L(defs(grad("gold", "#FFE07A", "#F0A81C"))
+                + '<path fill="url(#gold)" fill-rule="evenodd" d="M450 270 A172 172 0 1 1 450 614 A172 172 0 1 1 450 270 Z '
+                'M450 382 A60 60 0 1 0 450 502 A60 60 0 1 0 450 382 Z"/>'
+                + paint(seg(560, 552, 830, 822, 94) + seg(752, 744, 830, 666, 78) + seg(662, 654, 728, 588, 78), "url(#gold)"), None),
+              L(paint(ring(450, 442, 136, 120) + seg(612, 604, 792, 784, 14), "#D9961A"), None, glass=False),
+              shadow="layer-color", shadow_opacity=0.6, translucency=0.1),
+            G(L(defs(grad("tag", "#7CC4FF", "#2F86F0"), grad("steel", "#F4F7FB", "#9AA6B8"))
+                + '<rect x="166" y="400" width="210" height="300" rx="54" transform="rotate(-16 271 550)" fill="url(#tag)"/>'
+                + '<g fill="url(#steel)">' + ring(312, 312, 128, 102) + "</g>", None),
+              L('<circle cx="246" cy="462" r="26" fill="' + NIGHT + '"/>'
+                + paint(rrect(218, 560, 118, 18, 9) + rrect(226, 604, 86, 18, 9), "#BFE2FF"), None, glass=False),
+              shadow="layer-color", translucency=0.15),
         ],
     ),
     "mail": dict(  # mail: a letter rising out of its envelope
@@ -208,14 +331,23 @@ ICONS = {
               shadow="layer-color", translucency=0.5),
         ],
     ),
-    "money": dict(  # budget: a coin
-        bg="#805AD5", scale=1.06,
+    "money": dict(  # budget: coins, stacked and in front, illustrated
+        bg="#805AD5", scale=1.0,
         groups=[
-            G(L(line(cubic((624, 404), (604, 330), (420, 326), (420, 428))
-                     + cubic((420, 428), (420, 528), (624, 494), (624, 600))[1:]
-                     + cubic((624, 600), (624, 708), (412, 704), (398, 624))[1:], 76)
-                + seg(512, 268, 512, 756, 62))),
-            G(L(circle(512, 512, 320), "#F2CC5E"), shadow="layer-color", translucency=0.5),
+            G(L(defs(rgrad("face", "#FFF1A8", "#FFD24A", "#E9A11E", cx=0.38, cy=0.32, r=0.75))
+                + '<circle cx="604" cy="372" r="236" fill="url(#face)"/>', None),
+              L(paint(ring(604, 372, 236, 204), "#E2A021")
+                + paint(at(604, 372, 0.58, DOLLAR), "#C98512"), None, glass=False),
+              shadow_opacity=0.55, translucency=0.1),
+            G(L(defs(grad("band", "#E7B22E", "#A8730C"), grad("top", "#FFE27A", "#F0B52C"))
+                + "".join(
+                    f'<rect x="168" y="{y}" width="460" height="56" fill="url(#band)"/>'
+                    f'<ellipse cx="398" cy="{y + 56}" rx="230" ry="66" fill="url(#band)"/>'
+                    f'<ellipse cx="398" cy="{y}" rx="230" ry="66" fill="url(#top)"/>'
+                    for y in (694, 628, 562, 496))
+                + paint("".join(rrect(186 + 30 * i, y + 12, 10, 48, 5)
+                                for y in (694, 628, 562, 496) for i in range(15)), "#C4880F"), None),
+              shadow="layer-color", translucency=0.15),
         ],
     ),
     "pass": dict(  # passwords: a keyhole in front of a shield
@@ -226,12 +358,17 @@ ICONS = {
             G(L('<path d="M512 190 L796 296 V512 C796 676 672 794 512 840 C352 794 228 676 228 512 V296 Z"/>')),
         ],
     ),
-    "photos": dict(  # photos: a picture in front of another
-        bg="#F2545B", scale=1.04,
+    "photos": dict(  # photos: a framed landscape in front of another print, illustrated
+        bg="#F2545B", scale=1.0,
         groups=[
-            G(L('<path fill-rule="evenodd" d="M300 330 H780 Q840 330 840 390 V760 Q840 820 780 820 H300 '
-                'Q240 820 240 760 V390 Q240 330 300 330 Z M300 760 L456 556 Q472 536 488 556 L580 676 '
-                'L640 604 Q656 586 672 604 L780 760 Z M690 420 A54 54 0 1 0 690 528 A54 54 0 1 0 690 420 Z"/>')),
+            G(L(rrect(232, 292, 600, 540, 56)),
+              L(defs(grad("sky", "#6FC0FF", "#D6EEFF"), grad("hill", "#46C887", "#2A9A62"), grad("lake", "#7CC9FF", "#3D9BE0"))
+                + '<rect x="276" y="336" width="512" height="372" rx="26" fill="url(#sky)"/>'
+                + '<circle cx="684" cy="430" r="46" fill="#FFD34D"/>'
+                + '<path fill="#8E8FE0" d="M276 610 L404 470 Q414 460 424 470 L520 566 L590 504 Q600 496 610 504 L788 640 V708 H276 Z"/>'
+                + '<path fill="url(#hill)" d="M276 650 Q400 586 520 628 T788 612 V708 H276 Z"/>'
+                + '<path fill="url(#lake)" d="M276 690 Q520 664 788 690 V682 Q788 708 762 708 H302 Q276 708 276 682 Z"/>',
+                None, glass=False)),
             G(L('<rect x="214" y="230" width="560" height="460" rx="64" transform="rotate(-9 494 460)"/>',
                 "#FFC2A6"), shadow="layer-color", translucency=0.5),
         ],
@@ -255,12 +392,22 @@ ICONS = {
             G(L(star(752, 300, 104, 0.2), "#E3C8FF"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "waka": dict(  # time tracking: a stopwatch
+    "waka": dict(  # time tracking: a stopwatch, illustrated
         bg="#0FA3B1", scale=1.0,
         groups=[
-            G(L(seg(512, 566, 640, 420, 84) + circle(512, 566, 74) + rrect(424, 146, 176, 92, 40)
-                + rrect(480, 214, 64, 90, 16) + seg(722, 356, 790, 288, 64))),
-            G(L(circle(512, 566, 318), "#9BE7EE"), shadow="layer-color", translucency=0.5),
+            G(L(paint(seg(512, 572, 512, 382, 26), "#1E3A44")
+                + paint(seg(478, 621, 662, 357, 16) + circle(512, 572, 30), "#FF3B30")
+                + paint(circle(512, 572, 11), "#FFFFFF"), None),
+              shadow_opacity=0.4, translucency=0.05),
+            G(L(defs(grad("face", "#FFFFFF", "#D9E8EC")) + '<circle cx="512" cy="572" r="292" fill="url(#face)"/>', None),
+              L(paint(ticks(512, 572, 268, 60, 5), "#2B4A55")
+                + paint(ring(512, 700, 62, 52) + seg(512, 700, 538, 662, 10), "#8FA6AD"), None, glass=False),
+              translucency=0.1),
+            G(L(defs(grad("metal", "#F2FDFE", "#6CCBD4"), grad("crown", "#E4F8FA", "#7FD0D8"))
+                + '<circle cx="512" cy="572" r="334" fill="url(#metal)"/>'
+                + paint(rrect(442, 140, 140, 84, 28) + rrect(484, 212, 56, 72, 14) + seg(730, 348, 792, 286, 62), "url(#crown)")
+                + paint("".join(rrect(462 + 20 * i, 152, 8, 60, 4) for i in range(5)), "#5DBBC5"), None),
+              shadow="layer-color", translucency=0.2),
         ],
     ),
     "webdav": dict(  # contacts: a person on a card
@@ -298,9 +445,11 @@ def bundle(name, bg, groups, scale=1.0):
             file = f"g{gi}l{li}.svg"
             (root / "Assets" / file).write_text(svg(l["body"]))
             entry = {"image-name": file, "name": file.removesuffix(".svg")}
-            solid = {"solid": p3(l["fill"])}
+            solid = {"solid": p3(l["fill"])} if l["fill"] else None
             dark = l["dark"] or (bg if adapt and l["glass"] and l["fill"] == "#FFFFFF" else None)
-            if dark:
+            if not solid:
+                pass  # artwork: the SVG keeps its own colours
+            elif dark:
                 entry["fill-specializations"] = [
                     {"value": solid},
                     {"appearance": "dark", "value": {"solid": p3(dark)}},

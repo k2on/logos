@@ -160,13 +160,15 @@ BASE = picture(-0.8, -0.6, 1.0)
 # cabinet off the bottom left.
 # HORN_DROP lowers the bell (for trying positions); 0 is the chosen pose.
 DROP = float(os.environ.get("HORN_DROP", 0))
-P = [BASE, picture(-1.15, -0.5, 2.1 - DROP * 0.4), picture(-0.3, -0.05, 3.0 - DROP * 0.8), picture(0.7, 0.55, 3.95 - DROP)]
+LEAN = float(os.environ.get("HORN_LEAN", 0))  # the bell further right (+) or left (-)
+P = [BASE, picture(-1.15, -0.5, 2.1 - DROP * 0.4), picture(-0.3 + LEAN * 0.5, -0.05, 3.0 - DROP * 0.8),
+     picture(0.7 + LEAN, 0.55, 3.95 - DROP)]
 spine = [bez(*P, i / 59) for i in range(60)]
 
 
 def horn_radii(open_amount):
     """Bell radius along the horn: wide open (1) or a closed bud (0)."""
-    end = 0.6 + 1.32 * open_amount
+    end = (0.6 + 1.32 * open_amount) * float(os.environ.get("BELL", 1))
     return [0.075 + end * (i / 59) ** (3.6 - 0.8 * open_amount) for i in range(60)]
 
 
@@ -189,13 +191,15 @@ for frame, value in [(1, 1.0), (8, 1.0), (30, 0.0), (52, 0.0), (72, 1.0)]:
     bud.keyframe_insert("value", frame=frame)
 
 studio.shadow_catcher(scene)
-studio.studio(scene, azimuth=45)
+studio.studio(scene, azimuth=float(os.environ.get("AZIMUTH", 45)))
 # FRAMING=bleed frames tight for the diagonal, edge-to-edge icon; the
 # default shows the whole object (for fitting, and the animation).
 if os.environ.get("FRAMING") == "bleed":
     # TABLE_UP raises the cabinet in the picture (for trying positions).
     up = float(os.environ.get("TABLE_UP", 0))
-    studio.camera(scene, target=picture(0.0, 0.0, 1.95 - up), distance=16, tilt=30, ortho=3.6, azimuth=45)
+    az = float(os.environ.get("AZIMUTH", 45))
+    studio.camera(scene, target=picture(float(os.environ.get("PAN", 0)), 0.0, 1.95 - up), distance=16,
+                  tilt=float(os.environ.get("TILT", 30)), ortho=float(os.environ.get("ORTHO", 3.6)), azimuth=az)
 else:
     studio.camera(scene, target=(0.4, 0.2, 2.4), distance=16, tilt=30, ortho=7.8, azimuth=45)
 studio.render(scene, icon_frame=40)

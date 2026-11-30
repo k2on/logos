@@ -15,7 +15,7 @@
   ],
   "groups": [
     {
-      "name": "Glyph",
+      "name": "Front",
       "layers": [
         {
           "image-name": "detail.svg",

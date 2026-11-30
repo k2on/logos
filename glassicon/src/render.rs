@@ -88,7 +88,12 @@ pub fn render(bundle: &Bundle, opts: &Options) -> Result<Image, String> {
             let Some(name) = &layer.image else { continue };
             let bytes = bundle.assets.get(name).ok_or_else(|| format!("missing asset {name:?} (layer {:?})", layer.name))?;
             let mut placed = raster::place(bytes, name, n, s, group.position, layer.position)?;
-            raster::paint(&mut placed, layer.fill.as_ref(), layer.opacity);
+            let fill = match (&layer.fill, &icon.light_fill) {
+                // Dark: white glass takes the light background's colour.
+                (Some(f), Some(light)) if dark && layer.glass && adapts_in_dark(f) => Some(light),
+                (f, _) => f.as_ref(),
+            };
+            raster::paint(&mut placed, fill, layer.opacity);
             if !layer.glass {
                 plain.push((placed.img, layer.blend));
             } else if group.individual {
@@ -125,39 +130,111 @@ pub fn render(bundle: &Bundle, opts: &Options) -> Result<Image, String> {
     Ok(img)
 }
 
+/// In dark, glass whose colour is near-white (barely any chroma) takes the
+/// light background's colour, as Icon Composer adapts icons. Tinted glass
+/// mostly keeps its colour; Icon Composer's rule for those is not known.
+fn adapts_in_dark(f: &crate::color::Fill) -> bool {
+    let [_, a, b] = crate::color::oklab(f.average().rgb());
+    (a * a + b * b).sqrt() < 0.045
+}
+
 /// The icon's rim light and its shape.
 fn finish(img: &mut Image, p: &Params, circle: bool, mask: bool, s: f32) {
     let n = img.w;
-    let half = n as f32 / 2.0;
-    let e = if circle { 2.0 } else { p.squircle };
+    let cov = icon_shape(n, circle, p.corner);
+    // The shape touches the canvas border: pad it with outside, so the
+    // distance to its edge is right there too.
+    const PAD: usize = 2;
+    let m = n + 2 * PAD;
+    let mut padded = vec![0.0; m * m];
     for y in 0..n {
-        for x in 0..n {
-            let (u, v) = ((x as f32 + 0.5 - half) / half, (y as f32 + 0.5 - half) / half);
-            let (au, av) = (u.abs().max(1e-6), v.abs().max(1e-6));
-            let f = (au.powf(e) + av.powf(e)).powf(1.0 / e);
-            // Gradient of f, for the outward normal and a pixel-true distance.
-            let k = f.powf(1.0 - e);
-            let (gx, gy) = (k * au.powf(e - 1.0) * u.signum(), k * av.powf(e - 1.0) * v.signum());
-            let gl = (gx * gx + gy * gy).sqrt().max(1e-6);
-            let depth = (1.0 - f) * half / gl;
-            let n_out = [gx / gl, gy / gl];
-
-            let px = img.at(x, y);
-            let w = p.icon_rim_width * s;
-            let facing = 0.35 + 0.65 * sat(-(n_out[0] * p.light[0] + n_out[1] * p.light[1])).max(sat(n_out[0] * p.light[0] + n_out[1] * p.light[1]));
-            let rim = sat(depth / 0.83 + 0.5) * sat((w - depth) / 0.83 + 0.5) * (1.0 - sat(depth / w.max(0.5)));
-            let k = sat(rim * facing * p.icon_rim_strength);
-            for c in 0..3 {
-                px[c] += (px[3] - px[c]) * k;
-            }
-            if mask {
-                let cov = sat(depth + 0.5);
-                for c in px.iter_mut() {
-                    *c *= cov;
-                }
+        padded[(y + PAD) * m + PAD..(y + PAD) * m + PAD + n].copy_from_slice(&cov[y * n..y * n + n]);
+    }
+    let map = crate::sdf::ShapeMap::new(m, m, &padded, 0.0, 0.0);
+    let w = (p.icon_rim_width * s).max(0.5);
+    let (lx, ly) = (p.light[0], p.light[1]);
+    let span = lx.abs() + ly.abs();
+    for (i, px) in img.px.iter_mut().enumerate() {
+        let depth = map.dist[(i / n + PAD) * m + i % n + PAD];
+        // A soft glow inside the icon's edge. Along the light's diagonal it
+        // is brightest at the near end, less at the far end, least across.
+        let (u, v) = (((i % n) as f32 + 0.5) / n as f32 * 2.0 - 1.0, ((i / n) as f32 + 0.5) / n as f32 * 2.0 - 1.0);
+        let along = (u * lx + v * ly) / span;
+        let strength = p.icon_rim_strength + p.icon_rim_front * along.max(0.0) + p.icon_rim_back * (-along).max(0.0);
+        let fade = 1.0 - sat(depth / w);
+        let k = sat(fade * strength);
+        for c in 0..3 {
+            px[c] += (px[3] - px[c]) * k;
+        }
+        if mask {
+            for c in px.iter_mut() {
+                *c *= cov[i];
             }
         }
     }
+}
+
+/// Coverage of the icon shape on an n×n canvas: a circle, or a rounded
+/// square whose corners ease into the sides with continuous curvature,
+/// `corner` × n in radius.
+fn icon_shape(n: usize, circle: bool, corner: f32) -> Vec<f32> {
+    use resvg::tiny_skia::{FillRule, Mask, PathBuilder, Rect, Transform};
+    let size = n as f32;
+    let path = if circle {
+        PathBuilder::from_circle(size / 2.0, size / 2.0, size / 2.0)
+    } else {
+        let r = corner * size;
+        // One corner as offsets in units of r: x back along the side coming
+        // in, y along the side going out.
+        const K: [(f32, f32); 10] = [
+            (-1.528_665, 0.0),
+            (-1.088_493, 0.0), (-0.868_407, 0.0), (-0.669_934, 0.065_496),
+            (-0.372_824, 0.162_483), (-0.162_483, 0.372_824), (-0.065_496, 0.669_934),
+            (0.0, 0.868_407), (0.0, 1.088_493), (0.0, 1.528_665),
+        ];
+        let corners = [
+            ((size, 0.0), (1.0, 0.0), (0.0, 1.0)),
+            ((size, size), (0.0, 1.0), (-1.0, 0.0)),
+            ((0.0, size), (-1.0, 0.0), (0.0, -1.0)),
+            ((0.0, 0.0), (0.0, -1.0), (1.0, 0.0)),
+        ];
+        let mut pb = PathBuilder::new();
+        for (ci, ((cx, cy), (ix, iy), (ox, oy))) in corners.into_iter().enumerate() {
+            let pt = |(a, b): (f32, f32)| (cx + (a * ix + b * ox) * r, cy + (a * iy + b * oy) * r);
+            let p0 = pt(K[0]);
+            if ci == 0 {
+                pb.move_to(p0.0, p0.1);
+            } else {
+                pb.line_to(p0.0, p0.1);
+            }
+            for c in K[1..].chunks(3) {
+                let (a, b, d) = (pt(c[0]), pt(c[1]), pt(c[2]));
+                pb.cubic_to(a.0, a.1, b.0, b.1, d.0, d.1);
+            }
+        }
+        pb.close();
+        pb.finish()
+    };
+    // Drawn at 4× and averaged down: tiny-skia's own antialiasing has only
+    // a few levels on near-vertical curves, which shows as notches.
+    const SS: usize = 4;
+    let big = n * SS;
+    let mut mask = Mask::new(big as u32, big as u32).expect("canvas");
+    let path = path.unwrap_or_else(|| PathBuilder::from_rect(Rect::from_xywh(0.0, 0.0, size, size).unwrap()));
+    mask.fill_path(&path, FillRule::Winding, true, Transform::from_scale(SS as f32, SS as f32));
+    let data = mask.data();
+    let mut cov = vec![0.0f32; n * n];
+    for y in 0..n {
+        for x in 0..n {
+            let mut sum = 0u32;
+            for dy in 0..SS {
+                let row = (y * SS + dy) * big + x * SS;
+                sum += data[row..row + SS].iter().map(|&v| v as u32).sum::<u32>();
+            }
+            cov[y * n + x] = sum as f32 / (255 * SS * SS) as f32;
+        }
+    }
+    cov
 }
 
 /// The image as PNG bytes (8-bit RGBA).

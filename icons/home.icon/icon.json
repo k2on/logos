@@ -15,7 +15,7 @@
   ],
   "groups": [
     {
-      "name": "Glyph",
+      "name": "Front",
       "layers": [
         {
           "image-name": "detail.svg",
@@ -40,6 +40,26 @@
       "translucency": {
         "enabled": true,
         "value": 0.4
+      }
+    },
+    {
+      "name": "Back",
+      "layers": [
+        {
+          "image-name": "back.svg",
+          "name": "back",
+          "fill": {
+            "solid": "srgb:0.65882,0.86275,1.00000,1.00000"
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
       }
     }
   ],

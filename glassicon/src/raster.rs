@@ -40,12 +40,30 @@ pub fn place(
     let cy = size as f32 / 2.0 + (group.translation.1 + group.scale * layer.translation.1) * px_per_pt;
     let (x0, y0) = (cx - w * s / 2.0, cy - h * s / 2.0);
 
-    let mut pixmap = tiny_skia::Pixmap::new(size as u32, size as u32).ok_or("bad canvas size")?;
-    resvg::render(&tree, tiny_skia::Transform::from_row(s, 0.0, 0.0, s, x0, y0), &mut pixmap.as_mut());
+    // Drawn at 2× and averaged down, for smoother edges than tiny-skia's
+    // own antialiasing gives.
+    const SS: usize = 2;
+    let big = size * SS;
+    let k = SS as f32;
+    let mut pixmap = tiny_skia::Pixmap::new(big as u32, big as u32).ok_or("bad canvas size")?;
+    resvg::render(&tree, tiny_skia::Transform::from_row(s * k, 0.0, 0.0, s * k, x0 * k, y0 * k), &mut pixmap.as_mut());
 
+    let data = pixmap.data();
     let mut img = Image::new(size, size);
-    for (p, c) in img.px.iter_mut().zip(pixmap.data().chunks_exact(4)) {
-        *p = [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0, c[3] as f32 / 255.0];
+    let norm = 1.0 / (255.0 * (SS * SS) as f32);
+    for y in 0..size {
+        for x in 0..size {
+            let mut sum = [0u32; 4];
+            for dy in 0..SS {
+                for dx in 0..SS {
+                    let i = ((y * SS + dy) * big + x * SS + dx) * 4;
+                    for c in 0..4 {
+                        sum[c] += data[i + c] as u32;
+                    }
+                }
+            }
+            *img.at(x, y) = sum.map(|v| v as f32 * norm);
+        }
     }
     Ok(Placed { img, bounds: (x0, y0, w * s, h * s) })
 }

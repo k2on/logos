@@ -74,7 +74,8 @@ impl Glass<'_> {
 
                 // Light: brighter at the top of the piece, darker at the bottom.
                 let v = sat((py - bbox.1) / (bbox.3 - bbox.1).max(1.0));
-                let lift = p.body_light * (1.0 - 2.0 * v);
+                // (Only lightening: Apple's glass doesn't grey toward the bottom.)
+                let lift = p.body_light * (1.0 - v);
                 body = shade(body, lift);
 
                 if self.group.specular {
@@ -82,7 +83,10 @@ impl Glass<'_> {
                     let fill = highlight(depth, n, [-p.light[0], -p.light[1]], p.key_width * s * 0.6, p.key_sharpness);
                     body = lighten(body, key * p.key_strength + fill * p.fill_strength);
                 }
-                let rim = band(depth, p.rim_width * s) * (1.0 - sat(depth / (p.rim_width * s).max(0.5)));
+                // A crisp bright line just inside the edge, all the way round,
+                // strongest where the edge faces toward or away from the light.
+                let facing = 0.55 + 0.45 * (n[0] * p.light[0] + n[1] * p.light[1]).abs();
+                let rim = line(depth, p.rim_offset * s, (p.rim_width * s).max(0.6)) * facing;
                 body = lighten(body, rim * p.rim_strength);
 
                 let under = backdrop.get(x, y);
@@ -127,6 +131,12 @@ fn highlight(depth: f32, n: [f32; 2], light: [f32; 2], width: f32, sharpness: f3
     let falloff = 1.0 - sat(depth / width.max(0.5));
     let a = sat(n[0] * light[0] + n[1] * light[1]) * falloff;
     band(depth, width) * a / (1.0 + (1.0 - a) * sharpness)
+}
+
+/// A soft line `width` wide centred `at` pixels inside the edge.
+fn line(depth: f32, at: f32, width: f32) -> f32 {
+    let x = (depth - at) / width;
+    (-x * x).exp()
 }
 
 /// 1 between the edge and `width` inside it, antialiased.

@@ -128,6 +128,9 @@ pub struct Group {
 #[derive(Clone, Debug)]
 pub struct Icon {
     pub fill: Option<Fill>,
+    /// The background in the light appearance: in dark, white glass takes
+    /// this colour, the way Icon Composer adapts icons to dark.
+    pub light_fill: Option<Fill>,
     /// Back to front.
     pub groups: Vec<Group>,
     pub canvas: f32,
@@ -189,10 +192,12 @@ impl Icon {
         let doc = View { obj: root, appearance };
         let dark = appearance.dark();
 
-        let fill = match doc.get("fill") {
-            Some(v) => Fill::parse(v, dark),
-            None => Fill::parse(&Value::String("automatic".into()), dark),
+        let background = |doc: &View| match doc.get("fill") {
+            Some(v) => Fill::parse(v, doc.appearance.dark()),
+            None => Fill::parse(&Value::String("automatic".into()), doc.appearance.dark()),
         };
+        let fill = background(&doc);
+        let light_fill = background(&View { obj: root, appearance: Appearance::Light });
 
         let canvas = root
             .get("canvas-size")
@@ -265,7 +270,7 @@ impl Icon {
         }
         groups.reverse();
 
-        Ok(Icon { fill, groups, canvas, circle })
+        Ok(Icon { fill, light_fill, groups, canvas, circle })
     }
 }
 

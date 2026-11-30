@@ -8,11 +8,27 @@ difference (0–255, RGBA over white) on stdout, worst first."""
 import pathlib
 import sys
 
-from PIL import Image, ImageChops
+import io
+
+from PIL import Image, ImageChops, ImageCms, ImageStat
+
+SRGB = ImageCms.createProfile("sRGB")
+
+
+def to_srgb(img):
+    """RGBA in sRGB (ictool writes Display P3 PNGs, with the profile embedded)."""
+    icc = img.info.get("icc_profile")
+    img = img.convert("RGBA")
+    if icc:
+        src = ImageCms.ImageCmsProfile(io.BytesIO(icc))
+        rgb = ImageCms.profileToProfile(img.convert("RGB"), src, SRGB, outputMode="RGB")
+        rgb.putalpha(img.getchannel("A"))
+        img = rgb
+    return img
 
 
 def flat(path, size):
-    img = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
+    img = to_srgb(Image.open(path)).resize((size, size), Image.LANCZOS)
     white = Image.new("RGBA", img.size, (255, 255, 255, 255))
     return Image.alpha_composite(white, img).convert("RGB")
 
@@ -29,7 +45,7 @@ def main():
         size = 512
         a, b = flat(ref, size), flat(ours, size)
         diff = ImageChops.difference(a, b)
-        score = sum(sum(px) for px in diff.getdata()) / (size * size * 3)
+        score = sum(ImageStat.Stat(diff).mean) / 3
         boosted = diff.point(lambda v: min(255, v * 4))
         sheet = Image.new("RGB", (size * 3, size), "white")
         for i, im in enumerate((a, b, boosted)):

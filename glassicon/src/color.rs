@@ -71,6 +71,31 @@ fn to_srgb(c: f32) -> f32 {
     if c <= 0.0031308 { c * 12.92 } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 }
 }
 
+/// sRGB-encoded colour to OKLab.
+pub fn oklab(c: [f32; 3]) -> [f32; 3] {
+    let [r, g, b] = c.map(to_linear);
+    let l = (0.412_221_47 * r + 0.536_332_54 * g + 0.051_445_99 * b).cbrt();
+    let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
+    let s = (0.088_302_46 * r + 0.281_718_84 * g + 0.629_978_7 * b).cbrt();
+    [
+        0.210_454_26 * l + 0.793_617_8 * m - 0.004_072_047 * s,
+        1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s,
+        0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s,
+    ]
+}
+
+/// OKLab to an sRGB-encoded colour (clipped to the gamut).
+pub fn from_oklab([l, a, b]: [f32; 3]) -> [f32; 3] {
+    let l_ = (l + 0.396_337_78 * a + 0.215_803_76 * b).powi(3);
+    let m_ = (l - 0.105_561_346 * a - 0.063_854_17 * b).powi(3);
+    let s_ = (l - 0.089_484_18 * a - 1.291_485_5 * b).powi(3);
+    [
+        to_srgb(4.076_741_7 * l_ - 3.307_711_6 * m_ + 0.230_969_94 * s_),
+        to_srgb(-1.268_438 * l_ + 2.609_757_4 * m_ - 0.341_319_38 * s_),
+        to_srgb(-0.004_196_086_3 * l_ - 0.703_418_6 * m_ + 1.707_614_7 * s_),
+    ]
+}
+
 /// Display P3 (sRGB transfer curve) to sRGB, through linear light.
 fn p3_to_srgb(c: [f32; 3]) -> [f32; 3] {
     let [r, g, b] = c.map(to_linear);
@@ -108,6 +133,11 @@ pub enum Fill {
     Solid(Rgba),
     /// Two colours along `start` → `stop`, in unit coordinates of the area filled.
     Linear { from: Rgba, to: Rgba, start: (f32, f32), stop: (f32, f32) },
+    /// Icon Composer's automatic gradient: the colour, lighter toward the
+    /// top. Measured from its renders: OKLab lightness is lifted toward
+    /// white by 31% of the headroom at the top edge, less linearly down to
+    /// none at 70% of the height.
+    Automatic(Rgba),
 }
 
 impl Fill {
@@ -120,7 +150,7 @@ impl Fill {
                     Some(top_down(Rgba::new(1.0, 1.0, 1.0, 1.0), Rgba::new(0.89, 0.89, 0.91, 1.0)))
                 }
                 "automatic" | "system-light" | "system-dark" => {
-                    Some(top_down(Rgba::new(0.22, 0.22, 0.24, 1.0), Rgba::new(0.07, 0.07, 0.08, 1.0)))
+                    Some(top_down(Rgba::new(0.20, 0.20, 0.20, 1.0), Rgba::new(0.075, 0.075, 0.075, 1.0)))
                 }
                 _ => None,
             },
@@ -129,8 +159,7 @@ impl Fill {
                     return Some(Fill::Solid(c));
                 }
                 if let Some(c) = o.get("automatic-gradient").and_then(Value::as_str).and_then(Rgba::parse) {
-                    // A lighter version of the colour at the top, the colour itself below.
-                    return Some(top_down(c.mix(Rgba::new(1.0, 1.0, 1.0, c.a), 0.22), c));
+                    return Some(Fill::Automatic(c));
                 }
                 if let Some(Value::Array(cs)) = o.get("linear-gradient") {
                     let cs: Vec<Rgba> = cs.iter().filter_map(Value::as_str).filter_map(Rgba::parse).collect();
@@ -162,6 +191,12 @@ impl Fill {
     pub fn at(&self, u: f32, v: f32) -> Rgba {
         match *self {
             Fill::Solid(c) => c,
+            Fill::Automatic(c) => {
+                let t = (1.0 - v / 0.70).clamp(0.0, 1.0);
+                let [l, a, b] = oklab(c.rgb());
+                let [r, g, bb] = from_oklab([l + 0.31 * (1.0 - l) * t, a, b]);
+                Rgba::new(r, g, bb, c.a)
+            }
             Fill::Linear { from, to, start, stop } => {
                 let (dx, dy) = (stop.0 - start.0, stop.1 - start.1);
                 let len2 = dx * dx + dy * dy;
@@ -174,7 +209,7 @@ impl Fill {
     /// The average colour (for shadows tinted by the layer colour).
     pub fn average(&self) -> Rgba {
         match *self {
-            Fill::Solid(c) => c,
+            Fill::Solid(c) | Fill::Automatic(c) => c,
             Fill::Linear { from, to, .. } => from.mix(to, 0.5),
         }
     }
@@ -211,5 +246,10 @@ mod tests {
         assert!((grad.at(0.5, 0.9).r - 0.5).abs() < 1e-5);
         assert!(Fill::parse(&json!("system-dark"), true).is_some());
         assert!(Fill::parse(&json!("none"), false).is_none());
+        // Automatic: lighter at the top, the colour itself from 70% down.
+        let auto = Fill::parse(&json!({"automatic-gradient": "srgb:0.5,0.2,0.2,1"}), false).unwrap();
+        assert!(auto.at(0.5, 0.0).g > 0.3);
+        let low = auto.at(0.5, 0.9);
+        assert!((low.r - 0.5).abs() < 0.01 && (low.g - 0.2).abs() < 0.01);
     }
 }

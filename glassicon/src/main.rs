@@ -1,10 +1,10 @@
-//! `glassicon App.icon [-o App.png] [--size 1024] [--appearance light|dark|tinted] [--no-mask]`
+//! `glassicon App.icon [-o App.png] [--size 1024] [--appearance light|dark|tinted] [--no-mask] [--set param=value]...`
 
 use glassicon::{render_png, Appearance, Bundle, Options};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: glassicon <bundle.icon> [-o out.png] [--size N] [--appearance light|dark|tinted] [--no-mask]";
+const USAGE: &str = "usage: glassicon <bundle.icon> [-o out.png] [--size N] [--appearance light|dark|tinted] [--no-mask] [--set param=value]...";
 
 fn main() -> ExitCode {
     match run() {
@@ -35,6 +35,11 @@ fn run() -> Result<(), String> {
                 opts.appearance = Appearance::parse(&v).ok_or(format!("unknown appearance {v:?}"))?;
             }
             "--no-mask" => opts.mask = false,
+            "--set" => {
+                let v = val(&a)?;
+                let (k, x) = v.split_once('=').ok_or("--set takes name=value")?;
+                opts.params.set(k, x.parse().map_err(|_| format!("--set {k}: not a number"))?)?;
+            }
             _ if input.is_none() && !a.starts_with('-') => input = Some(PathBuf::from(a)),
             _ => return Err(format!("unexpected argument {a:?}\n{USAGE}")),
         }

@@ -10,12 +10,7 @@ on:
 
 jobs:
   ictool:
-    # Whichever macOS image has an Xcode with Icon Composer: try both.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-15]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +33,7 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: reference-${{ matrix.os }}
+          name: reference
           path: out/reference
 
   glassicon:
@@ -73,7 +68,6 @@ jobs:
 
   compare:
     needs: [ictool, glassicon]
-    if: ${{ !cancelled() && needs.glassicon.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,10 +77,7 @@ jobs:
       - name: Compare
         run: |
           pip install --quiet pillow
-          ref=$(ls -d out/reference-* | head -1)
-          if [ -z "$ref" ]; then echo "::error::no ictool renders from any macOS image"; exit 1; fi
-          echo "Reference: $ref" >> "$GITHUB_STEP_SUMMARY"
-          python3 tools/compare.py "$ref" out/glassicon/out/glassicon out/compare >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/compare.py out/reference out/glassicon/out/glassicon out/compare >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: compare

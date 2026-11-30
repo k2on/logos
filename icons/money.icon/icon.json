@@ -15,7 +15,7 @@
   ],
   "groups": [
     {
-      "name": "Glyph",
+      "name": "Front",
       "layers": [
         {
           "image-name": "glyph.svg",
@@ -41,7 +41,7 @@
           "image-name": "back.svg",
           "name": "back",
           "fill": {
-            "solid": "srgb:0.90588,0.76471,0.35294,1.00000"
+            "solid": "srgb:0.94902,0.80000,0.36863,1.00000"
           }
         }
       ],

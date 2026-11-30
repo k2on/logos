@@ -27,10 +27,10 @@ SIZE = 256
 
 START = {
     "bevel": 3, "refraction": 39, "content_refraction": 2.65, "frost": 3, "edge_frost": 6,
-    "frost_tint": 0.05, "translucency": 0.8, "translucency_top": 0.0, "shadow_strength": 0.6,
-    "shadow_offset": 10, "shadow_blur": 12, "key_width": 140, "key_strength": 0.1,
-    "fill_strength": 0.0, "rim_width": 1.6, "rim_offset": 3, "rim_strength": 0.8,
-    "body_light": 0.05, "icon_rim_width": 22, "icon_rim_strength": 0.0,
+    "frost_tint": 0.0, "translucency": 0.8, "translucency_top": 0.0, "shadow_strength": 0.15,
+    "shadow_offset": 15.0, "shadow_blur": 18.0, "key_width": 70.0, "key_strength": 0.15,
+    "fill_strength": 0.0, "rim_width": 1.6, "rim_offset": 11.3, "rim_strength": 0.34,
+    "body_light": 0.075, "icon_rim_width": 22, "icon_rim_strength": 0.0,
     "icon_rim_front": 0.62, "icon_rim_back": 0.41, "light_x": -0.707, "light_y": -0.707,
 }
 

@@ -77,12 +77,15 @@ def tube(spine, radii, segments=64, name="tube", petals=0, flare=0.0):
 
 
 # The cabinet: a walnut box with a brass band near its top.
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.45))
+# TABLE_H makes the cabinet taller (more table); everything on it rides up.
+TABLE_H = float(os.environ.get("TABLE_H", 1))
+LIFT = 0.9 * (TABLE_H - 1)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.45 * TABLE_H))
 box = bpy.context.active_object
-box.scale = (2.4, 2.4, 0.9)
+box.scale = (2.4, 2.4, 0.9 * TABLE_H)
 studio.smooth(box, bevel=0.07)
 studio.assign(box, walnut)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.76))
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.76 + LIFT))
 trim = bpy.context.active_object
 trim.scale = (2.44, 2.44, 0.06)
 studio.smooth(trim, bevel=0.02)
@@ -190,6 +193,12 @@ for frame, value in [(1, 1.0), (8, 1.0), (30, 0.0), (52, 0.0), (72, 1.0)]:
     bud.value = value
     bud.keyframe_insert("value", frame=frame)
 
+# Lift what sits on the cabinet (record, arm, horn) onto its taller top.
+cabinet = {box.name, trim.name} | {o.name for o in scene.objects if o.type == "MESH" and o.name.startswith("Sphere")}
+for o in list(scene.objects):
+    if o.parent is None and o.name not in cabinet and o.type in {"MESH", "EMPTY"}:
+        o.location.z += LIFT
+
 studio.shadow_catcher(scene)
 studio.studio(scene, azimuth=float(os.environ.get("AZIMUTH", 45)))
 # FRAMING=bleed frames tight for the diagonal, edge-to-edge icon; the
@@ -198,7 +207,7 @@ if os.environ.get("FRAMING") == "bleed":
     # TABLE_UP raises the cabinet in the picture (for trying positions).
     up = float(os.environ.get("TABLE_UP", 0))
     az = float(os.environ.get("AZIMUTH", 45))
-    studio.camera(scene, target=picture(float(os.environ.get("PAN", 0)), 0.0, 1.95 - up), distance=16,
+    studio.camera(scene, target=picture(float(os.environ.get("PAN", 0)), 0.0, 1.95 - up + LIFT * 0.5), distance=16,
                   tilt=float(os.environ.get("TILT", 30)), ortho=float(os.environ.get("ORTHO", 3.6)), azimuth=az)
 else:
     studio.camera(scene, target=(0.4, 0.2, 2.4), distance=16, tilt=30, ortho=7.8, azimuth=45)

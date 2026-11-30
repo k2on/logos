@@ -17,9 +17,19 @@
         {
           "image-name": "g0l0.svg",
           "name": "g0l0",
-          "fill": {
-            "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-          }
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.23922,0.48235,0.96863,1.00000"
+              }
+            }
+          ]
         }
       ],
       "shadow": {

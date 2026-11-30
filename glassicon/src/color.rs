@@ -135,8 +135,8 @@ pub enum Fill {
     Linear { from: Rgba, to: Rgba, start: (f32, f32), stop: (f32, f32) },
     /// Icon Composer's automatic gradient: the colour, lighter toward the
     /// top. Measured from its renders: OKLab lightness is lifted toward
-    /// white by 31% of the headroom at the top edge, less linearly down to
-    /// none at 70% of the height.
+    /// white by 28% of the headroom at the top edge, and chroma lowered by
+    /// 14%, both less linearly down to none at 70% of the height.
     Automatic(Rgba),
 }
 
@@ -194,7 +194,8 @@ impl Fill {
             Fill::Automatic(c) => {
                 let t = (1.0 - v / 0.70).clamp(0.0, 1.0);
                 let [l, a, b] = oklab(c.rgb());
-                let [r, g, bb] = from_oklab([l + 0.31 * (1.0 - l) * t, a, b]);
+                let k = 1.0 - 0.14 * t;
+                let [r, g, bb] = from_oklab([l + 0.28 * (1.0 - l) * t, a * k, b * k]);
                 Rgba::new(r, g, bb, c.a)
             }
             Fill::Linear { from, to, start, stop } => {

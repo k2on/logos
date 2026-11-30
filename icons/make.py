@@ -166,13 +166,16 @@ ICONS = {
     "headscale": dict(  # VPN: a padlock in front of a globe
         bg="#1E5BD8", scale=1.0,
         groups=[
-            G(L(line(arc(704, 600, 92, 180, 360, 40), 66) + rrect(564, 590, 280, 240, 60)),
-              shadow_opacity=0.7, translucency=0.25),
-            G(L(line(arc(470, 456, 272, 0, 360, 96), 44)
-                + line(cubic((470, 184), (334, 300), (334, 612), (470, 728)), 44)
-                + line(cubic((470, 184), (606, 300), (606, 612), (470, 728)), 44)
-                + seg(206, 372, 734, 372, 44) + seg(206, 540, 734, 540, 44)), translucency=0.4),
-            G(L(circle(470, 456, 272), "#7FB8FF"), shadow="layer-color", translucency=0.5),
+            G(L(line(arc(708, 618, 86, 180, 360, 40), 64)
+                + '<path fill-rule="evenodd" d="M630 604 H786 Q842 604 842 660 V800 Q842 856 786 856 H630 '
+                'Q574 856 574 800 V660 Q574 604 630 604 Z M708 680 A34 34 0 0 0 690 744 L682 790 H734 '
+                'L726 744 A34 34 0 0 0 708 680 Z"/>'),
+              shadow_opacity=0.7, translucency=0.2),
+            G(L(line(arc(456, 444, 270, 0, 360, 96), 58)
+                + line(cubic((456, 174), (316, 290), (316, 598), (456, 714)), 58)
+                + line(cubic((456, 174), (596, 290), (596, 598), (456, 714)), 58)
+                + seg(196, 356, 716, 356, 58) + seg(196, 532, 716, 532, 58)), translucency=0.4),
+            G(L(circle(456, 444, 270), "#7FB8FF"), shadow="layer-color", translucency=0.5),
         ],
     ),
     "home": dict(  # smart home: a house
@@ -248,11 +251,11 @@ ICONS = {
         ],
     ),
     "waka": dict(  # time tracking: a stopwatch
-        bg="#0FA3B1", scale=1.04,
+        bg="#0FA3B1", scale=1.0,
         groups=[
-            G(L(seg(512, 580, 620, 452, 64) + circle(512, 580, 58) + rrect(450, 150, 124, 74, 30)
-                + rrect(488, 200, 48, 80, 12))),
-            G(L(circle(512, 580, 300), "#9BE7EE"), shadow="layer-color", translucency=0.5),
+            G(L(seg(512, 566, 640, 420, 84) + circle(512, 566, 74) + rrect(424, 146, 176, 92, 40)
+                + rrect(480, 214, 64, 90, 16) + seg(764, 262, 818, 316, 64))),
+            G(L(circle(512, 566, 318), "#9BE7EE"), shadow="layer-color", translucency=0.5),
         ],
     ),
     "webdav": dict(  # contacts: a person's card
@@ -276,6 +279,10 @@ def fill_json(fill):
 
 
 def bundle(name, bg, groups, scale=1.0):
+    # In dark, white glass on a coloured background takes that colour (white
+    # on night blue stays white): said explicitly, so it doesn't depend on
+    # Icon Composer's own adaptation.
+    adapt = isinstance(bg, str) and bg != NIGHT
     root = HERE / f"{name}.icon"
     shutil.rmtree(root, ignore_errors=True)
     (root / "Assets").mkdir(parents=True)
@@ -287,10 +294,11 @@ def bundle(name, bg, groups, scale=1.0):
             (root / "Assets" / file).write_text(svg(l["body"]))
             entry = {"image-name": file, "name": file.removesuffix(".svg")}
             solid = {"solid": p3(l["fill"])}
-            if l["dark"]:
+            dark = l["dark"] or (bg if adapt and l["glass"] and l["fill"] == "#FFFFFF" else None)
+            if dark:
                 entry["fill-specializations"] = [
                     {"value": solid},
-                    {"appearance": "dark", "value": {"solid": p3(l["dark"])}},
+                    {"appearance": "dark", "value": {"solid": p3(dark)}},
                 ]
             else:
                 entry["fill"] = solid

@@ -197,7 +197,9 @@ impl Icon {
             None => Fill::parse(&Value::String("automatic".into()), doc.appearance.dark()),
         };
         let fill = background(&doc);
-        let light_fill = background(&View { obj: root, appearance: Appearance::Light });
+        let light_fill = root
+            .get("fill")
+            .and_then(|_| background(&View { obj: root, appearance: Appearance::Light }));
 
         let canvas = root
             .get("canvas-size")

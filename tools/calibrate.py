@@ -9,6 +9,7 @@ coordinate descent on the mean pixel difference, and prints the best
 values. Needs a release build of glassicon (glassicon/target/release)."""
 
 import concurrent.futures as cf
+import os
 import pathlib
 import subprocess
 import sys
@@ -20,6 +21,8 @@ from compare import to_srgb
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BIN = ROOT / "glassicon/target/release/glassicon"
+# The bundles the references were rendered from (default: icons/ here).
+ICONS = pathlib.Path(os.environ.get("ICONS", ROOT / "icons"))
 SIZE = 256
 
 START = {
@@ -49,7 +52,7 @@ def main():
 
         def one(c):
             out = tmp / f"{c[0]}-{c[1]}.png"
-            subprocess.run([BIN, ROOT / "icons" / f"{c[0]}.icon", "-o", out, "--size", str(SIZE),
+            subprocess.run([BIN, ICONS / f"{c[0]}.icon", "-o", out, "--size", str(SIZE),
                             "--appearance", c[1], *sets], check=True)
             diff = ImageChops.difference(flat(Image.open(out)), refs[c])
             return sum(ImageStat.Stat(diff).mean) / 3

@@ -20,9 +20,19 @@
         {
           "image-name": "detail.svg",
           "name": "detail",
-          "fill": {
-            "solid": "srgb:0.89804,0.28235,0.30196,1.00000"
-          },
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.89804,0.28235,0.30196,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
           "glass": false
         },
         {

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """calibrate.py REFERENCE_DIR [ICON ...]
 
+START below mirrors params.rs; keep them in step.
+
 Tunes glassicon's params.rs amounts against Apple's renders (REFERENCE_DIR
 holds <icon>-light.png and <icon>-dark.png from the reference workflow) by
 coordinate descent on the mean pixel difference, and prints the best
@@ -21,12 +23,12 @@ BIN = ROOT / "glassicon/target/release/glassicon"
 SIZE = 256
 
 START = {
-    "bevel": 48, "refraction": 26, "content_refraction": 6, "frost": 6, "edge_frost": 6,
-    "frost_tint": 0.05, "translucency": 0.25, "shadow_offset": 14, "shadow_blur": 18,
-    "key_width": 10, "key_strength": 0.75, "fill_strength": 0.3, "rim_width": 2, "rim_offset": 4,
-    "rim_strength": 0.85, "body_light": 0.1, "icon_rim_width": 22,
-    "icon_rim_strength": 0.06, "icon_rim_front": 0.45, "icon_rim_back": 0.26,
-    "light_x": -0.707, "light_y": -0.707,
+    "bevel": 3, "refraction": 39, "content_refraction": 2.65, "frost": 3, "edge_frost": 6,
+    "frost_tint": 0.05, "translucency": 0.8, "translucency_top": 0.0, "shadow_strength": 0.6,
+    "shadow_offset": 10, "shadow_blur": 12, "key_width": 140, "key_strength": 0.1,
+    "fill_strength": 0.0, "rim_width": 1.6, "rim_offset": 3, "rim_strength": 0.8,
+    "body_light": 0.05, "icon_rim_width": 22, "icon_rim_strength": 0.0,
+    "icon_rim_front": 0.62, "icon_rim_back": 0.41, "light_x": -0.707, "light_y": -0.707,
 }
 
 

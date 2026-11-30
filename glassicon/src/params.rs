@@ -22,9 +22,12 @@ pub struct Params {
     pub edge_frost: f32,
     /// How much the frosted backdrop is lightened (light) or darkened (dark).
     pub frost_tint: f32,
-    /// How much of a glass layer's own colour translucency 1 removes.
+    /// How much of a glass layer's own colour translucency 1 removes (at
+    /// its bottom; at its top, `translucency_top` of that).
     pub translucency: f32,
-    /// Shadow drop and softness.
+    pub translucency_top: f32,
+    /// Shadow darkness (times the icon.json opacity), drop and softness.
+    pub shadow_strength: f32,
     pub shadow_offset: f32,
     pub shadow_blur: f32,
     /// Main (key) highlight: band width, sharpness, strength, light direction.
@@ -55,31 +58,33 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
-            bevel: 6.0,
+            bevel: 3.0,
             refraction: 39.0,
-            content_refraction: 5.3,
+            content_refraction: 2.65,
             dispersion: 0.18,
             frost: 3.0,
             frost_max: 40.0,
             edge_frost: 6.0,
-            frost_tint: 0.2,
-            translucency: 0.31,
-            shadow_offset: 3.5,
-            shadow_blur: 9.0,
-            key_width: 63.0,
+            frost_tint: 0.05,
+            translucency: 0.8,
+            translucency_top: 0.0,
+            shadow_strength: 0.6,
+            shadow_offset: 10.0,
+            shadow_blur: 12.0,
+            key_width: 140.0,
             key_sharpness: 3.0,
-            key_strength: 0.32,
+            key_strength: 0.1,
             light: [-0.707, -0.707],
-            fill_strength: 0.02,
-            rim_width: 4.7,
-            rim_offset: 11.0,
-            rim_strength: 0.25,
-            body_light: 0.08,
+            fill_strength: 0.0,
+            rim_width: 1.6,
+            rim_offset: 3.0,
+            rim_strength: 0.8,
+            body_light: 0.05,
             ovalize: 0.25,
             icon_rim_width: 22.0,
-            icon_rim_strength: 0.025,
-            icon_rim_front: 0.7,
-            icon_rim_back: 0.33,
+            icon_rim_strength: 0.0,
+            icon_rim_front: 0.62,
+            icon_rim_back: 0.41,
             corner: 0.26,
         }
     }
@@ -98,6 +103,8 @@ impl Params {
             "edge_frost" => self.edge_frost = value,
             "frost_tint" => self.frost_tint = value,
             "translucency" => self.translucency = value,
+            "translucency_top" => self.translucency_top = value,
+            "shadow_strength" => self.shadow_strength = value,
             "shadow_offset" => self.shadow_offset = value,
             "shadow_blur" => self.shadow_blur = value,
             "key_width" => self.key_width = value,

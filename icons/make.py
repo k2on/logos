@@ -11,7 +11,8 @@ line here is a filled outline: `line()` turns a centreline into one.
 Each icon has a coloured background and up to two glass groups: `back`,
 tinted shapes behind, and `front`, the white glyph. `detail` layers sit
 on the front glass, flat (glass: false), in the background colour. In
-dark mode Icon Composer gives the white glass the background colour."""
+dark mode Icon Composer gives the white glass the background colour, so
+the details turn white there."""
 
 import json
 import math
@@ -224,16 +225,23 @@ def bundle(name, bg, back, back_colour, front, detail):
     shutil.rmtree(root, ignore_errors=True)
     (root / "Assets").mkdir(parents=True)
 
-    def layer(file, body, fill, glass=True):
+    def layer(file, body, fill, glass=True, dark_fill=None):
         (root / "Assets" / file).write_text(svg(body))
         entry = {"image-name": file, "name": file.removesuffix(".svg"), "fill": {"solid": p3(fill)}}
+        if dark_fill:
+            entry["fill-specializations"] = [
+                {"value": {"solid": p3(fill)}},
+                {"appearance": "dark", "value": {"solid": p3(dark_fill)}},
+            ]
+            del entry["fill"]
         if not glass:
             entry["glass"] = False
         return entry
 
     front_layers = []
     if detail:
-        front_layers.append(layer("detail.svg", detail, bg, glass=False))
+        # In dark the glyph takes the background colour, so the detail on it turns white.
+        front_layers.append(layer("detail.svg", detail, bg, glass=False, dark_fill="#FFFFFF"))
     front_layers.append(layer("glyph.svg", front, "#FFFFFF"))
     groups = [{
         "name": "Front",

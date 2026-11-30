@@ -33,7 +33,7 @@ impl Glass<'_> {
         let edge_frost = p.edge_frost * s;
         let stack = BlurStack::new(backdrop, 1.0 * s, frost + edge_frost);
         let bevel = (p.bevel * s).max(1.0);
-        let opacity = 1.0 - self.group.translucency.map(|t| t * p.translucency).unwrap_or(0.0);
+        let see_through = self.group.translucency.map(|t| t * p.translucency).unwrap_or(0.0);
         let tint = if self.dark { [0.0, 0.0, 0.0, 1.0] } else { [1.0, 1.0, 1.0, 1.0] };
         let bbox = bounds(&alpha, w, h);
 
@@ -69,11 +69,13 @@ impl Glass<'_> {
                 // partly see-through.
                 let camt = p.content_refraction * s * bend;
                 let own = content.sample(px + n[0] * camt, py + n[1] * camt);
+                // Clear at the top, more of the backdrop showing toward the bottom.
+                let v = sat((py - bbox.1) / (bbox.3 - bbox.1).max(1.0));
+                let opacity = 1.0 - see_through * (p.translucency_top + (1.0 - p.translucency_top) * v);
                 let own = scale(unpremul_px(own), opacity);
                 let mut body = over(own, seen);
 
-                // Light: brighter at the top of the piece, darker at the bottom.
-                let v = sat((py - bbox.1) / (bbox.3 - bbox.1).max(1.0));
+                // Light: brighter at the top of the piece.
                 // (Only lightening: Apple's glass doesn't grey toward the bottom.)
                 let lift = p.body_light * (1.0 - v);
                 body = shade(body, lift);
@@ -116,7 +118,7 @@ impl Glass<'_> {
         for y in 0..h {
             for x in 0..w {
                 let d = map.d(x as isize, y as isize - off);
-                let a = sh.opacity * 0.6 * normal_cdf(d / sigma) * (1.0 - 0.85 * map.coverage(y * w + x));
+                let a = sh.opacity * p.shadow_strength * normal_cdf(d / sigma) * (1.0 - 0.85 * map.coverage(y * w + x));
                 if a > 1e-4 {
                     let under = backdrop.get(x, y);
                     *backdrop.at(x, y) = over(scale(colour.px(), a), under);
@@ -150,10 +152,11 @@ fn lighten(p: Px, k: f32) -> Px {
     [p[0] + (p[3] - p[0]) * k, p[1] + (p[3] - p[1]) * k, p[2] + (p[3] - p[2]) * k, p[3]]
 }
 
-/// Lightens (k > 0) or darkens (k < 0).
+/// Brightens (k > 0, keeping the colour's saturation) or darkens (k < 0).
 fn shade(p: Px, k: f32) -> Px {
     if k >= 0.0 {
-        lighten(p, k)
+        let f = 1.0 + k;
+        [(p[0] * f).min(p[3]), (p[1] * f).min(p[3]), (p[2] * f).min(p[3]), p[3]]
     } else {
         let f = 1.0 + k;
         [p[0] * f, p[1] * f, p[2] * f, p[3]]

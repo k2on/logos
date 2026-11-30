@@ -52,6 +52,14 @@
       "name": "Group 2",
       "layers": [
         {
+          "image-name": "g1l1.svg",
+          "name": "g1l1",
+          "fill": {
+            "solid": "srgb:0.56078,0.70196,0.97647,1.00000"
+          },
+          "glass": false
+        },
+        {
           "image-name": "g1l0.svg",
           "name": "g1l0",
           "fill": {

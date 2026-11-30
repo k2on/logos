@@ -200,7 +200,10 @@ ICONS = {
         bg="#3D7BF7", scale=1.06,
         groups=[
             G(L('<path d="M196 430 L512 630 L828 430 V734 Q828 812 750 812 H274 Q196 812 196 734 Z"/>')),
-            G(L(rrect(290, 206, 444, 420, 40), "#DCE8FF"), shadow="layer-color", translucency=0.5),
+            G(L(rrect(290, 206, 444, 420, 40), "#DCE8FF"),
+              L(seg(370, 300, 654, 300, 34) + seg(370, 372, 654, 372, 34) + seg(370, 444, 560, 444, 34),
+                "#8FB3F9", glass=False),
+              shadow="layer-color", translucency=0.5),
         ],
     ),
     "money": dict(  # budget: a coin
@@ -254,7 +257,7 @@ ICONS = {
         bg="#0FA3B1", scale=1.0,
         groups=[
             G(L(seg(512, 566, 640, 420, 84) + circle(512, 566, 74) + rrect(424, 146, 176, 92, 40)
-                + rrect(480, 214, 64, 90, 16) + seg(764, 262, 818, 316, 64))),
+                + rrect(480, 214, 64, 90, 16) + seg(722, 356, 790, 288, 64))),
             G(L(circle(512, 566, 318), "#9BE7EE"), shadow="layer-color", translucency=0.5),
         ],
     ),

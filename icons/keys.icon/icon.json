@@ -1,11 +1,8 @@
 {
-  "fill": {
-    "automatic-gradient": "srgb:0.94902,0.71765,0.01961,1.00000"
-  },
   "fill-specializations": [
     {
       "value": {
-        "automatic-gradient": "srgb:0.94902,0.71765,0.01961,1.00000"
+        "automatic-gradient": "srgb:0.10588,0.13725,0.21961,1.00000"
       }
     },
     {
@@ -15,23 +12,23 @@
   ],
   "groups": [
     {
-      "name": "Front",
+      "name": "Group 1",
       "layers": [
         {
-          "image-name": "glyph.svg",
-          "name": "glyph",
+          "image-name": "g0l0.svg",
+          "name": "g0l0",
           "fill": {
-            "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+            "solid": "srgb:1.00000,0.76078,0.23922,1.00000"
           }
         }
       ],
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
+        "kind": "layer-color",
+        "opacity": 0.6
       },
       "translucency": {
         "enabled": true,
-        "value": 0.4
+        "value": 0.2
       }
     }
   ],

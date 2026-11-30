@@ -8,11 +8,10 @@ after changing a design; render with `glassicon <name>.icon`.
 Icon Composer draws an SVG's fills only (strokes are ignored), so every
 line here is a filled outline: `line()` turns a centreline into one.
 
-Each icon has a coloured background and up to two glass groups: `back`,
-tinted shapes behind, and `front`, the white glyph. `detail` layers sit
-on the front glass, flat (glass: false), in the background colour. In
-dark mode Icon Composer gives the white glass the background colour, so
-the details turn white there."""
+An icon is a background and glass groups, front first; each group holds
+layers (one SVG each) with a fill. In dark mode Icon Composer gives white
+glass the background colour, so flat details drawn on white glass in the
+background colour say `dark="#FFFFFF"` to turn white there."""
 
 import json
 import math
@@ -98,177 +97,232 @@ def star(cx, cy, r, pinch=0.16):
 
 # --- the icons ----------------------------------------------------------
 
-# name: (background, back shapes or None, back colour, front glyph, detail or None)
+
+def L(body, fill="#FFFFFF", glass=True, dark=None):
+    """A layer: an SVG body, its fill, whether it is glass, its dark fill."""
+    return {"body": body, "fill": fill, "glass": glass, "dark": dark}
+
+
+def G(*layers, shadow="neutral", shadow_opacity=0.5, translucency=0.4):
+    """A glass group of layers, back to front as listed."""
+    return {"layers": list(layers), "shadow": shadow, "shadow_opacity": shadow_opacity,
+            "translucency": translucency}
+
+
+WHITE_BG = {"linear-gradient": ["#FFFFFF", "#E4E6EC"]}
+NIGHT = "#1B2338"
+
+# name: background (a colour for an automatic gradient, or a fill), groups front first, scale
 ICONS = {
-    "audio": (  # audiobooks: headphones
-        "#FF8A00",
-        line(arc(512, 560, 250, 180, 360), 84), "#FFD29A",
-        rrect(228, 520, 150, 270, 66) + rrect(646, 520, 150, 270, 66),
-        None,
+    "audio": dict(  # audiobooks: headphones
+        bg="#FF8A00", scale=1.06,
+        groups=[
+            G(L(rrect(196, 520, 164, 300, 74) + rrect(664, 520, 164, 300, 74))),
+            G(L(line(arc(512, 560, 286, 180, 360), 96), "#FFD7A6"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "cloud": (  # files: a cloud
-        "#0A84FF",
-        None, None,
-        circle(392, 572, 150) + circle(578, 470, 200) + circle(736, 600, 124)
-        + rrect(250, 560, 600, 164, 82),
-        None,
+    "cloud": dict(  # files: a cloud, another behind it
+        bg="#0A84FF", scale=1.04,
+        groups=[
+            G(L(circle(372, 610, 160) + circle(560, 500, 214) + circle(728, 640, 128)
+                + rrect(212, 600, 640, 170, 85))),
+            G(L(circle(618, 330, 96) + circle(730, 286, 124) + circle(830, 352, 82)
+                + rrect(560, 330, 330, 104, 52), "#9ACBFF"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "dash": (  # monitoring: a gauge on a panel
-        "#14A38B",
-        rrect(212, 232, 600, 560, 110), "#86E3D2",
-        line(arc(512, 640, 210, 180, 360), 76)
-        + seg(512, 640, 636, 476, 60) + circle(512, 640, 62),
-        None,
+    "dash": dict(  # monitoring: a rising line over bars, on night blue
+        bg=NIGHT, scale=1.0,
+        groups=[
+            G(L(line([(236, 596), (404, 468), (546, 556), (740, 372)], 70) + circle(752, 362, 66))),
+            G(L(rrect(222, 600, 150, 230, 44) + rrect(437, 480, 150, 350, 44) + rrect(652, 400, 150, 430, 44),
+                "#2FD39A"), shadow="layer-color", translucency=0.3),
+        ],
     ),
-    "devices": (  # device management: a tablet behind a phone
-        "#5E5CE6",
-        rrect(196, 236, 440, 560, 70), "#BDBCFF",
-        rrect(520, 360, 310, 500, 68),
-        rrect(632, 396, 86, 22, 11),
+    "devices": dict(  # device management: a tablet behind a phone
+        bg="#5E5CE6", scale=1.08,
+        groups=[
+            G(L(rrect(520, 360, 310, 500, 68)),
+              L(rrect(632, 396, 86, 22, 11), "#5E5CE6", glass=False, dark="#FFFFFF")),
+            G(L(rrect(196, 236, 440, 560, 70), "#BDBCFF"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "git": (  # code: a branch
-        "#2DA44E",
-        seg(380, 300, 380, 724, 72) + line(cubic((644, 380), (644, 560), (380, 520), (380, 650)), 72), "#A6EBB8",
-        circle(380, 290, 98) + circle(380, 734, 98) + circle(644, 370, 98),
-        None,
+    "git": dict(  # code: a branch
+        bg="#2DA44E", scale=1.08,
+        groups=[
+            G(L(circle(380, 290, 98) + circle(380, 734, 98) + circle(644, 370, 98))),
+            G(L(seg(380, 300, 380, 724, 72) + line(cubic((644, 380), (644, 560), (380, 520), (380, 650)), 72),
+                "#A6EBB8"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "harken": (  # announcements through the speakers: a speaker and its sound
-        "#E09A1E",
-        line(arc(560, 512, 140, -38, 38, 40), 62) + line(arc(560, 512, 250, -40, 40, 48), 62), "#FFE2A8",
-        '<path d="M206 432 Q206 404 234 404 H348 L522 262 Q546 244 546 274 V750 Q546 780 522 762 L348 620 H234 Q206 620 206 592 Z"/>',
-        None,
+    "harken": dict(  # announcements through the speakers: a speaker and its sound
+        bg="#E09A1E", scale=1.08,
+        groups=[
+            G(L('<path d="M206 432 Q206 404 234 404 H348 L522 262 Q546 244 546 274 V750 Q546 780 522 762 '
+                'L348 620 H234 Q206 620 206 592 Z"/>')),
+            G(L(line(arc(560, 512, 140, -38, 38, 40), 62) + line(arc(560, 512, 250, -40, 40, 48), 62), "#FFE2A8"),
+              shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "headscale": (  # VPN: a globe behind a padlock
-        "#2E6F95",
-        circle(456, 456, 262), "#A3D5F2",
-        line(arc(456, 456, 262, 0, 360, 96), 30)
-        + line(cubic((456, 194), (330, 300), (330, 612), (456, 718)), 30)
-        + line(cubic((456, 194), (582, 300), (582, 612), (456, 718)), 30)
-        + seg(214, 370, 698, 370, 30) + seg(214, 542, 698, 542, 30)
-        + line(arc(712, 640, 74, 180, 360, 40), 50) + rrect(588, 630, 248, 206, 48),
-        None,
+    "headscale": dict(  # VPN: a padlock in front of a globe
+        bg="#1E5BD8", scale=1.0,
+        groups=[
+            G(L(line(arc(704, 600, 92, 180, 360, 40), 66) + rrect(564, 590, 280, 240, 60)),
+              shadow_opacity=0.7, translucency=0.25),
+            G(L(line(arc(470, 456, 272, 0, 360, 96), 44)
+                + line(cubic((470, 184), (334, 300), (334, 612), (470, 728)), 44)
+                + line(cubic((470, 184), (606, 300), (606, 612), (470, 728)), 44)
+                + seg(206, 372, 734, 372, 44) + seg(206, 540, 734, 540, 44)), translucency=0.4),
+            G(L(circle(470, 456, 272), "#7FB8FF"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "home": (  # smart home: a house
-        "#18A0FB",
-        rrect(640, 250, 84, 180, 30), "#A8DCFF",
-        '<path d="M512 212 Q530 212 546 226 L820 470 Q836 486 836 510 V760 Q836 812 784 812 H240 '
-        'Q188 812 188 760 V510 Q188 486 204 470 L478 226 Q494 212 512 212 Z"/>',
-        rrect(446, 586, 132, 226, 40),
+    "home": dict(  # smart home: a house
+        bg="#18A0FB", scale=1.06,
+        groups=[
+            G(L('<path d="M512 212 Q530 212 546 226 L820 470 Q836 486 836 510 V760 Q836 812 784 812 H240 '
+                'Q188 812 188 760 V510 Q188 486 204 470 L478 226 Q494 212 512 212 Z"/>'),
+              L(rrect(446, 586, 132, 226, 40), "#18A0FB", glass=False, dark="#FFFFFF")),
+            G(L(rrect(640, 250, 84, 180, 30), "#A8DCFF"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "keys": (  # people's age keys: a key
-        "#F2B705",
-        None, None,
-        '<path fill-rule="evenodd" d="M384 220 A184 184 0 1 1 384 588 A184 184 0 1 1 384 220 Z '
-        'M384 338 A66 66 0 1 0 384 470 A66 66 0 1 0 384 338 Z"/>'
-        + seg(500, 520, 790, 810, 92) + seg(704, 724, 784, 644, 80) + seg(612, 632, 680, 564, 80),
-        None,
+    "keys": dict(  # people's age keys: a gold key on night blue
+        bg=NIGHT, scale=1.0,
+        groups=[
+            G(L('<path fill-rule="evenodd" d="M380 196 A190 190 0 1 1 380 576 A190 190 0 1 1 380 196 Z '
+                'M380 318 A68 68 0 1 0 380 454 A68 68 0 1 0 380 318 Z"/>'
+                + seg(500, 520, 800, 820, 100) + seg(712, 732, 800, 644, 86) + seg(612, 632, 686, 558, 86),
+                "#FFC23D"), shadow="layer-color", shadow_opacity=0.6, translucency=0.2),
+        ],
     ),
-    "mail": (  # mail: a letter rising out of its envelope
-        "#3D7BF7",
-        rrect(290, 206, 444, 420, 40), "#DCE8FF",
-        '<path d="M196 430 L512 630 L828 430 V734 Q828 812 750 812 H274 Q196 812 196 734 Z"/>',
-        None,
+    "mail": dict(  # mail: a letter rising out of its envelope
+        bg="#3D7BF7", scale=1.06,
+        groups=[
+            G(L('<path d="M196 430 L512 630 L828 430 V734 Q828 812 750 812 H274 Q196 812 196 734 Z"/>')),
+            G(L(rrect(290, 206, 444, 420, 40), "#DCE8FF"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "money": (  # budget: a coin
-        "#805AD5",
-        circle(512, 512, 320), "#F2CC5E",
-        line(cubic((624, 404), (604, 330), (420, 326), (420, 428)) + cubic((420, 428), (420, 528), (624, 494), (624, 600))[1:]
-             + cubic((624, 600), (624, 708), (412, 704), (398, 624))[1:], 76)
-        + seg(512, 268, 512, 756, 62),
-        None,
+    "money": dict(  # budget: a coin
+        bg="#805AD5", scale=1.06,
+        groups=[
+            G(L(line(cubic((624, 404), (604, 330), (420, 326), (420, 428))
+                     + cubic((420, 428), (420, 528), (624, 494), (624, 600))[1:]
+                     + cubic((624, 600), (624, 708), (412, 704), (398, 624))[1:], 76)
+                + seg(512, 268, 512, 756, 62))),
+            G(L(circle(512, 512, 320), "#F2CC5E"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "pass": (  # passwords: a shield with a keyhole
-        "#175DDC",
-        None, None,
-        '<path fill-rule="evenodd" d="M512 190 L796 296 V512 C796 676 672 794 512 840 C352 794 228 676 228 512 V296 Z '
-        'M512 404 A74 74 0 0 0 470 540 L448 664 H576 L554 540 A74 74 0 0 0 512 404 Z"/>',
-        None,
+    "pass": dict(  # passwords: a shield with a keyhole
+        bg="#175DDC", scale=1.06,
+        groups=[
+            G(L('<path fill-rule="evenodd" d="M512 190 L796 296 V512 C796 676 672 794 512 840 '
+                'C352 794 228 676 228 512 V296 Z M512 404 A74 74 0 0 0 470 540 L448 664 H576 L554 540 '
+                'A74 74 0 0 0 512 404 Z"/>')),
+        ],
     ),
-    "photos": (  # photos: a picture
-        "#F2545B",
-        rrect(196, 244, 632, 536, 92), "#FFB3B6",
-        '<path d="M240 736 L430 488 Q446 468 462 488 L568 626 L640 540 Q656 522 672 540 L790 736 Z"/>'
-        + circle(660, 392, 70),
-        None,
+    "photos": dict(  # photos: a picture in front of another
+        bg="#F2545B", scale=1.04,
+        groups=[
+            G(L('<path fill-rule="evenodd" d="M300 330 H780 Q840 330 840 390 V760 Q840 820 780 820 H300 '
+                'Q240 820 240 760 V390 Q240 330 300 330 Z M300 760 L456 556 Q472 536 488 556 L580 676 '
+                'L640 604 Q656 586 672 604 L780 760 Z M690 420 A54 54 0 1 0 690 528 A54 54 0 1 0 690 420 Z"/>')),
+            G(L('<rect x="214" y="230" width="560" height="460" rx="64" transform="rotate(-9 494 460)"/>',
+                "#FFC2A6"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "radicale": (  # calendar: a calendar page
-        "#E5484D",
-        None, None,
-        rrect(214, 250, 596, 560, 80),
-        '<path d="M214 330 Q214 250 294 250 H730 Q810 250 810 330 V410 H214 Z"/>'
-        + "".join(circle(x, y, 34) for y in (510, 610, 710) for x in (340, 455, 570, 685) if not (y == 710 and x == 685)),
+    "radicale": dict(  # calendar: a page of days, today in front
+        bg="#F0453F", scale=1.04,
+        groups=[
+            G(L(rrect(590, 620, 130, 120, 32), "#F0453F", dark="#F0453F"), shadow_opacity=0.6, translucency=0.2),
+            G(L(rrect(214, 236, 596, 584, 86)),
+              L('<path d="M214 322 Q214 236 300 236 H724 Q810 236 810 322 V392 H214 Z"/>', "#F0453F",
+                glass=False, dark="#FFFFFF"),
+              L("".join(rrect(304 + 143 * c, 466 + 154 * r, 130, 120, 32)
+                        for r in range(2) for c in range(3) if (r, c) != (1, 2)), "#FBD2CF", glass=False,
+                dark="#FFFFFF")),
+        ],
     ),
-    "sivrad": (  # the assistant: a sparkle
-        "#8E4EC6",
-        star(752, 300, 104, 0.2), "#E3C8FF",
-        star(486, 540, 300, 0.18),
-        None,
+    "sivrad": dict(  # the assistant: a sparkle
+        bg="#8E4EC6", scale=1.06,
+        groups=[
+            G(L(star(486, 540, 300, 0.18))),
+            G(L(star(752, 300, 104, 0.2), "#E3C8FF"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "waka": (  # time tracking: a clock
-        "#0FA3B1",
-        circle(512, 512, 320), "#9BE7EE",
-        seg(512, 512, 512, 300, 70) + seg(512, 512, 650, 604, 70) + circle(512, 512, 56),
-        None,
+    "waka": dict(  # time tracking: a stopwatch
+        bg="#0FA3B1", scale=1.04,
+        groups=[
+            G(L(seg(512, 580, 620, 452, 64) + circle(512, 580, 58) + rrect(450, 150, 124, 74, 30)
+                + rrect(488, 200, 48, 80, 12))),
+            G(L(circle(512, 580, 300), "#9BE7EE"), shadow="layer-color", translucency=0.5),
+        ],
     ),
-    "webdav": (  # contacts: a person's card
-        "#F76B15",
-        None, None,
-        rrect(180, 276, 664, 472, 80),
-        circle(366, 452, 74) + '<path d="M246 664 Q246 556 366 556 Q486 556 486 664 Z"/>'
-        + seg(566, 440, 744, 440, 44) + seg(566, 526, 744, 526, 44) + seg(566, 612, 680, 612, 44),
+    "webdav": dict(  # contacts: a person's card
+        bg="#F76B15", scale=1.06,
+        groups=[
+            G(L(rrect(180, 276, 664, 472, 80)),
+              L(circle(366, 452, 74) + '<path d="M246 664 Q246 556 366 556 Q486 556 486 664 Z"/>'
+                + seg(566, 440, 744, 440, 44) + seg(566, 526, 744, 526, 44) + seg(566, 612, 680, 612, 44),
+                "#F76B15", glass=False, dark="#FFFFFF")),
+        ],
     ),
 }
 
 
-def bundle(name, bg, back, back_colour, front, detail):
+def fill_json(fill):
+    if isinstance(fill, dict):  # a linear gradient, top to bottom
+        a, b = fill["linear-gradient"]
+        return {"linear-gradient": [p3(a), p3(b)],
+                "orientation": {"start": {"x": 0.5, "y": 0}, "stop": {"x": 0.5, "y": 1}}}
+    return {"automatic-gradient": p3(fill)}
+
+
+def bundle(name, bg, groups, scale=1.0):
     root = HERE / f"{name}.icon"
     shutil.rmtree(root, ignore_errors=True)
     (root / "Assets").mkdir(parents=True)
-
-    def layer(file, body, fill, glass=True, dark_fill=None):
-        (root / "Assets" / file).write_text(svg(body))
-        entry = {"image-name": file, "name": file.removesuffix(".svg"), "fill": {"solid": p3(fill)}}
-        if dark_fill:
-            entry["fill-specializations"] = [
-                {"value": {"solid": p3(fill)}},
-                {"appearance": "dark", "value": {"solid": p3(dark_fill)}},
-            ]
-            del entry["fill"]
-        if not glass:
-            entry["glass"] = False
-        return entry
-
-    front_layers = []
-    if detail:
-        # In dark the glyph takes the background colour, so the detail on it turns white.
-        front_layers.append(layer("detail.svg", detail, bg, glass=False, dark_fill="#FFFFFF"))
-    front_layers.append(layer("glyph.svg", front, "#FFFFFF"))
-    groups = [{
-        "name": "Front",
-        "layers": front_layers,
-        "shadow": {"kind": "neutral", "opacity": 0.5},
-        "translucency": {"enabled": True, "value": 0.4},
-    }]
-    if back:
-        groups.append({
-            "name": "Back",
-            "layers": [layer("back.svg", back, back_colour)],
-            "shadow": {"kind": "layer-color", "opacity": 0.5},
-            "translucency": {"enabled": True, "value": 0.5},
-        })
+    doc_groups = []
+    for gi, g in enumerate(groups):
+        layers = []
+        for li, l in enumerate(g["layers"]):
+            file = f"g{gi}l{li}.svg"
+            (root / "Assets" / file).write_text(svg(l["body"]))
+            entry = {"image-name": file, "name": file.removesuffix(".svg")}
+            solid = {"solid": p3(l["fill"])}
+            if l["dark"]:
+                entry["fill-specializations"] = [
+                    {"value": solid},
+                    {"appearance": "dark", "value": {"solid": p3(l["dark"])}},
+                ]
+            else:
+                entry["fill"] = solid
+            if not l["glass"]:
+                entry["glass"] = False
+            layers.append(entry)
+        # The document lists layers front first.
+        layers.reverse()
+        group = {
+            "name": f"Group {gi + 1}",
+            "layers": layers,
+            "shadow": {"kind": g["shadow"], "opacity": g["shadow_opacity"]},
+            "translucency": {"enabled": True, "value": g["translucency"]},
+        }
+        if scale != 1.0:
+            group["position"] = {"scale": scale, "translation-in-points": [0, 0]}
+        doc_groups.append(group)
     doc = {
-        "fill": {"automatic-gradient": p3(bg)},
         "fill-specializations": [
-            {"value": {"automatic-gradient": p3(bg)}},
+            {"value": fill_json(bg)},
             {"appearance": "dark", "value": "system-dark"},
         ],
-        "groups": groups,
+        "groups": doc_groups,
         "supported-platforms": {"circles": ["watchOS"], "squares": "shared"},
     }
     (root / "icon.json").write_text(json.dumps(doc, indent=2) + "\n")
 
 
 if __name__ == "__main__":
+    for path in HERE.glob("*.icon"):
+        if path.stem not in ICONS:
+            shutil.rmtree(path)
     for name, spec in ICONS.items():
-        bundle(name, *spec)
+        bundle(name, **spec)
     print(f"wrote {len(ICONS)} bundles")

@@ -1,7 +1,4 @@
 {
-  "fill": {
-    "automatic-gradient": "srgb:0.96863,0.41961,0.08235,1.00000"
-  },
   "fill-specializations": [
     {
       "value": {
@@ -15,11 +12,11 @@
   ],
   "groups": [
     {
-      "name": "Front",
+      "name": "Group 1",
       "layers": [
         {
-          "image-name": "detail.svg",
-          "name": "detail",
+          "image-name": "g0l1.svg",
+          "name": "g0l1",
           "fill-specializations": [
             {
               "value": {
@@ -36,8 +33,8 @@
           "glass": false
         },
         {
-          "image-name": "glyph.svg",
-          "name": "glyph",
+          "image-name": "g0l0.svg",
+          "name": "g0l0",
           "fill": {
             "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
           }
@@ -50,6 +47,13 @@
       "translucency": {
         "enabled": true,
         "value": 0.4
+      },
+      "position": {
+        "scale": 1.06,
+        "translation-in-points": [
+          0,
+          0
+        ]
       }
     }
   ],

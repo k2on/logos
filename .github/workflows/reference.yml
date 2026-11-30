@@ -1,0 +1,81 @@
+# Renders every icons/*.icon twice: with Apple's own renderer (ictool, from
+# Icon Composer inside Xcode, on a macOS runner) and with glassicon (on
+# Linux), then puts them side by side with a difference score, so glassicon's
+# params.rs can be calibrated against the real thing.
+name: reference
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  ictool:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find ictool (newest Xcode)
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          ICTOOL=$(ls -d /Applications/Xcode*.app/Contents/Applications/Icon\ Composer.app/Contents/Executables/ictool 2>/dev/null | sort -V | tail -1)
+          if [ -z "$ICTOOL" ]; then echo "::error::no ictool in any Xcode on this runner"; exit 1; fi
+          echo "ICTOOL=$ICTOOL" >> "$GITHUB_ENV"
+          "$ICTOOL" --version
+      - name: Render with ictool
+        run: |
+          mkdir -p out/reference
+          for icon in icons/*.icon; do
+            name=$(basename "$icon" .icon)
+            "$ICTOOL" "$icon" --export-image --output-file "out/reference/$name-light.png" \
+              --platform iOS --rendition Default --width 1024 --height 1024 --scale 1
+            "$ICTOOL" "$icon" --export-image --output-file "out/reference/$name-dark.png" \
+              --platform iOS --rendition Dark --width 1024 --height 1024 --scale 1
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference
+          path: out/reference
+
+  glassicon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        working-directory: glassicon
+        run: cargo test --release
+      - name: Build the WebAssembly module (the same renderer)
+        working-directory: glassicon
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --lib --target wasm32-unknown-unknown
+      - name: Render with glassicon
+        run: |
+          mkdir -p out/glassicon
+          bin=glassicon/target/release/glassicon
+          for icon in icons/*.icon; do
+            name=$(basename "$icon" .icon)
+            $bin "$icon" -o "out/glassicon/$name-light.png" --size 1024
+            $bin "$icon" -o "out/glassicon/$name-dark.png" --size 1024 --appearance dark
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glassicon
+          path: |
+            out/glassicon
+            glassicon/target/wasm32-unknown-unknown/release/glassicon.wasm
+
+  compare:
+    needs: [ictool, glassicon]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Compare
+        run: |
+          pip install --quiet pillow
+          python3 tools/compare.py out/reference out/glassicon/out/glassicon out/compare >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compare
+          path: out/compare

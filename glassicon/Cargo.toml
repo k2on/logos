@@ -1,0 +1,26 @@
+[package]
+name = "glassicon"
+description = "Renders Icon Composer .icon bundles (Liquid Glass) on the CPU: one renderer, as a CLI and as WebAssembly"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+# rlib for the CLI and tests; cdylib is the .wasm when built for wasm32
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "glassicon"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+base64 = "0.22"
+# SVG layers (and PNG/JPEG ones, through <image>) rasterised on the CPU; no
+# text, so no fonts to find, which keeps it building for wasm32 too
+resvg = { version = "0.45", default-features = false, features = ["raster-images"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

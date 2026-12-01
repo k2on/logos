@@ -273,6 +273,12 @@ ICONS = {
         groups=[G(L("bleed:gramophone-f-horn.png", None), translucency=0.15),
                 G(L("bleed:gramophone-f-table.png", None), translucency=0.15)],
     ),
+    "harken-apple": dict(  # the same as harken in Apple's icon style (STYLE=apple): clean, gently
+        # shaded colours, with Icon Composer's glass doing the shine
+        bg=NIGHT,
+        groups=[G(L("bleed:gramophone-apple-horn.png", None), translucency=0.15),
+                G(L("bleed:gramophone-apple-table.png", None), translucency=0.15)],
+    ),
     "headscale": dict(  # VPN: a padlock in front of a globe
         bg="#1E5BD8", scale=1.0,
         groups=[

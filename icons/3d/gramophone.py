@@ -164,8 +164,9 @@ BASE = picture(-0.8, -0.6, 1.0)
 # HORN_DROP lowers the bell (for trying positions); 0 is the chosen pose.
 DROP = float(os.environ.get("HORN_DROP", 0))
 LEAN = float(os.environ.get("HORN_LEAN", 0))  # the bell further right (+) or left (-)
+TILT_UP = float(os.environ.get("HORN_TILT", 0))  # turns the bell's opening toward the sky
 P = [BASE, picture(-1.15, -0.5, 2.1 - DROP * 0.4), picture(-0.3 + LEAN * 0.5, -0.05, 3.0 - DROP * 0.8),
-     picture(0.7 + LEAN, 0.55, 3.95 - DROP)]
+     picture(0.7 + LEAN - 0.55 * TILT_UP, 0.55 - 0.35 * TILT_UP, 3.95 - DROP + 0.6 * TILT_UP)]
 spine = [bez(*P, i / 59) for i in range(60)]
 
 

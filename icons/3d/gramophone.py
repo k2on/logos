@@ -200,6 +200,29 @@ for o in list(scene.objects):
     if o.parent is None and o.name not in cabinet and o.type in {"MESH", "EMPTY"}:
         o.location.z += LIFT
 
+# STYLE=apple: Apple's icon look rather than a photograph. Clean colours,
+# gently shaded, no reflections, grain or grooves; Icon Composer's glass is
+# what makes them shine.
+if os.environ.get("STYLE") == "apple":
+    def flat(name, colour, rough=0.75):
+        return studio.material(name, colour, roughness=rough)
+    palette = {
+        "brass": flat("a-gold", "#F6BC3C"), "horn": flat("a-gold", "#F6BC3C"),
+        "brass-inside": flat("a-gold-in", "#E98A1F"), "walnut": flat("a-walnut", "#9A5530"),
+        "vinyl": flat("a-vinyl", "#24252C", 0.5), "label": flat("a-label", "#FF4D3D"),
+        "label-mark": flat("a-mark", "#FFE6B8"), "felt": flat("a-felt", "#3B2C27"),
+    }
+    for o in scene.objects:
+        if o.type != "MESH":
+            continue
+        if o.data.materials and o.data.materials[0] and o.data.materials[0].name == "groove":
+            o.hide_render = True
+            continue
+        for i, m in enumerate(o.data.materials):
+            if m and m.name in palette:
+                o.data.materials[i] = palette[m.name]
+    scene.world.node_tree.nodes["Background"].inputs[1].default_value = 1.1
+
 # PART renders one piece alone, for Icon Composer layers that each get their
 # own Liquid Glass: "horn", or "table" (cabinet, record and arm).
 part = os.environ.get("PART")

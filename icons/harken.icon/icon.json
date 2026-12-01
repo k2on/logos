@@ -16,8 +16,7 @@
       "layers": [
         {
           "image-name": "g0l0.png",
-          "name": "g0l0",
-          "glass": false
+          "name": "g0l0"
         }
       ],
       "shadow": {
@@ -26,7 +25,24 @@
       },
       "translucency": {
         "enabled": true,
-        "value": 0.0
+        "value": 0.15
+      }
+    },
+    {
+      "name": "Group 2",
+      "layers": [
+        {
+          "image-name": "g1l0.png",
+          "name": "g1l0"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
       }
     }
   ],

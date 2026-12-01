@@ -260,11 +260,18 @@ ICONS = {
                 "#A6EBB8"), shadow="layer-color", translucency=0.5),
         ],
     ),
-    "harken": dict(  # announcements: a gramophone with a flower horn (3D: icons/3d/gramophone.py,
-        # FRAMING=bleed): the cabinet centred edge to edge, the flower filling the
-        # top right, on night blue
+    "harken": dict(  # announcements: a gramophone with a flower horn (3D: icons/3d/gramophone.py)
+        # The horn and the table are separate layers, each its own Liquid Glass, the flower
+        # filling the top right, the cabinet edge to edge (FRAMING=bleed PART=horn|table with
+        # HORN_TILT=0.6 HORN_LEAN=0.7 BELL=0.65 TABLE_H=1.9 HORN_DROP=1.66), on night blue.
         bg=NIGHT,
-        groups=[G(L("bleed:gramophone-bleed.png", None, glass=False), translucency=0.0)],
+        groups=[G(L("bleed:gramophone-e-horn.png", None), translucency=0.15),
+                G(L("bleed:gramophone-e-table.png", None), translucency=0.15)],
+    ),
+    "harken-f": dict(  # the same, the horn moved further into the corner (HORN_LEAN=1.05 HORN_DROP=1.54)
+        bg=NIGHT,
+        groups=[G(L("bleed:gramophone-f-horn.png", None), translucency=0.15),
+                G(L("bleed:gramophone-f-table.png", None), translucency=0.15)],
     ),
     "headscale": dict(  # VPN: a padlock in front of a globe
         bg="#1E5BD8", scale=1.0,

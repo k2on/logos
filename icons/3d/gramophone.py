@@ -200,6 +200,15 @@ for o in list(scene.objects):
     if o.parent is None and o.name not in cabinet and o.type in {"MESH", "EMPTY"}:
         o.location.z += LIFT
 
+# PART renders one piece alone, for Icon Composer layers that each get their
+# own Liquid Glass: "horn", or "table" (cabinet, record and arm).
+part = os.environ.get("PART")
+if part:
+    for o in scene.objects:
+        is_horn = o.name == "horn" or (o.parent is not None and o.parent.name == "horn")
+        if o.type == "MESH":
+            o.hide_render = is_horn != (part == "horn")
+
 studio.shadow_catcher(scene)
 studio.studio(scene, azimuth=float(os.environ.get("AZIMUTH", 45)))
 # FRAMING=bleed frames tight for the diagonal, edge-to-edge icon; the
